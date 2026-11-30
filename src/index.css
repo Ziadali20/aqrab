@@ -1,1 +1,46 @@
 @import "tailwindcss";
+
+/* Colours and fonts. Tailwind 4 reads them from here, e.g. bg-card, text-muted. */
+@theme {
+  --color-bg: #020617;
+  --color-sheet: #0b1225;
+  --color-card: rgb(255 255 255 / 0.05);
+  --color-card2: rgb(255 255 255 / 0.08);
+  --color-line: rgb(255 255 255 / 0.1);
+  --color-ink: #e6ebf4;
+  --color-muted: rgb(230 235 244 / 0.55);
+  --color-faint: rgb(230 235 244 / 0.35);
+
+  /* status colours. No red anywhere: a miss is grey, not a failure. */
+  --color-green: #34d399;
+  --color-teal: #2dd4bf;
+  --color-amber: #f59e0b;
+  --color-grey: #64748b;
+  --color-purple: #a78bfa;
+
+  --font-sans: "Noto Kufi Arabic", "Inter", system-ui, -apple-system, sans-serif;
+  --font-latin: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+html[lang="en"] body {
+  font-family: var(--font-latin);
+}
+button {
+  cursor: pointer;
+  user-select: none;
+}
+button:disabled {
+  cursor: default;
+}
