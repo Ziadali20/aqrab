@@ -136,7 +136,6 @@ var T = {
     ofFive:'{a} من {b}',
     consistency:'الانتظام، آخر ٣٠ يومًا',
     onTime:'{x}% في الوقت',
-    last7:'هذا الأسبوع',
     weak:'{p} أضعف صلواتك — {d} من {t} هذا الشهر. حاول الوصول إلى {g}.',
     weekHint:'من السبت إلى الجمعة. اختر يومًا لتعديله. الأيام الأقدم من ٧ أيام للقراءة فقط.',
     legFull:'كل الصلوات', legPart:'بعضها', legNone:'لا شيء',
@@ -162,7 +161,6 @@ var T = {
     ofFive:'{a} of {b}',
     consistency:'consistency, last 30 days',
     onTime:'{x}% on time',
-    last7:'This week',
     weak:'{p} is your weakest — {d} of {t} this month. Try for {g}.',
     weekHint:'Saturday to Friday. Pick a day to fix it. Days older than 7 are read only.',
     legFull:'All prayed', legPart:'Some', legNone:'None',
@@ -400,8 +398,8 @@ function screenToday(){
     +     (r.onTimeRate===null ? '—' : t('onTime',{x:Math.round(r.onTimeRate*100)}))+'</div></div>';
   if (w) out += '<div class="weak">'+t('weak', {p:t('prayers.'+w.prayer), d:w.done,
                  t:w.total, g:w.target})+'</div>';
-  out += '<div><h2>'+t('last7')+'</h2>'+weekRow()+'</div>'
-      +  '<div class="stack" style="gap:8px">'+prayerRows(selected)+'</div>'
+  // Today logs today only. Past days are fixed from the Week tab.
+  out += '<div class="stack" style="gap:8px">'+prayerRows(dayKey())+'</div>'
       + '</div>';
   return out;
 }
