@@ -15,7 +15,7 @@ declare global {
   interface Window {
     AQRAB_ENDPOINT?: string;
     AQRAB_KEY?: string;
-    AQRAB_SEND_IN_DEV?: boolean; // set true in the console to test sending locally
+    AQRAB_SEND_IN_DEV?: boolean; // true in config.js to test sending from npm run dev
   }
 }
 
