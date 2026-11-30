@@ -9,5 +9,5 @@
  *                    legacy anon key. Public by design: the table is
  *                    insert-only, so this key cannot read anything back.
  */
-window.AQRAB_ENDPOINT = '';
-window.AQRAB_KEY = '';
+window.AQRAB_ENDPOINT = 'https://ytosyvqukdeutqcisipj.supabase.co/rest/v1/aqrab_pings';
+window.AQRAB_KEY = 'sb_publishable_Db1T6hqQvPR55X2YX3xI6w_xxIumsvw';

@@ -15,6 +15,7 @@ declare global {
   interface Window {
     AQRAB_ENDPOINT?: string;
     AQRAB_KEY?: string;
+    AQRAB_SEND_IN_DEV?: boolean; // set true in the console to test sending locally
   }
 }
 
@@ -75,7 +76,10 @@ interface Deps {
 function defaultDeps(): Deps {
   const kv = browserKV();
   const w = typeof window !== 'undefined' ? window : undefined;
-  const endpoint = typeof w?.AQRAB_ENDPOINT === 'string' ? w.AQRAB_ENDPOINT : '';
+  const configured = typeof w?.AQRAB_ENDPOINT === 'string' ? w.AQRAB_ENDPOINT : '';
+  // `npm run dev` never sends to the real table unless asked to, so local
+  // testing and sample data stay out of real users' totals.
+  const endpoint = import.meta.env.DEV && w?.AQRAB_SEND_IN_DEV !== true ? '' : configured;
   const usage = createUsage({
     kv,
     endpoint,
