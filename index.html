@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أقرب | Aqrab</title>
+<meta name="theme-color" content="#020617">
+<meta name="description" content="أقرب — تطبيق بسيط لمتابعة الصلوات اليومية">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#020617; --card:rgba(255,255,255,.05); --card2:rgba(255,255,255,.08);
+    --line:rgba(255,255,255,.10);
+    --text:#e6ebf4; --muted:rgba(230,235,244,.55); --faint:rgba(230,235,244,.35);
+    --green:#34d399; --teal:#2dd4bf; --amber:#f59e0b; --grey:#64748b; --purple:#a78bfa;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+  body{font-family:"Noto Kufi Arabic","Inter",system-ui,-apple-system,sans-serif;
+       font-size:15px;line-height:1.55;min-height:100dvh}
+  html[lang="en"] body{font-family:"Inter",system-ui,-apple-system,sans-serif}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;user-select:none}
+  #app{max-width:480px;margin:0 auto;padding:22px 16px 110px}
+  h1{font-size:21px;font-weight:600;margin:0 0 2px}
+  h2{font-size:13px;font-weight:500;color:var(--muted);margin:0 0 8px}
+  .muted{color:var(--muted)} .faint{color:var(--faint);font-size:12.5px}
+  .card{background:var(--card);border-radius:18px;padding:16px}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .row{display:flex;align-items:center;gap:10px}
+
+  /* ---- tab bar ---- */
+  nav.tabs{position:fixed;inset-inline:0;bottom:0;background:rgba(2,6,23,.96);
+    border-top:1px solid var(--line);backdrop-filter:blur(8px);z-index:40}
+  nav.tabs .in{max-width:480px;margin:0 auto;display:flex;gap:4px;padding:8px 10px 22px}
+  nav.tabs button{flex:1;padding:9px 4px;border-radius:12px;font-size:12.5px;color:var(--faint)}
+  nav.tabs button.on{background:var(--card2);color:var(--text)}
+
+  /* ---- prayer rows ---- */
+  .prow{display:flex;align-items:center;gap:10px;background:var(--card);
+    border-radius:16px;padding:10px 12px}
+  .prow.ro{opacity:.45}
+  .pname{flex:1;font-size:16px;font-weight:500;text-align:start}
+  .chip{font-size:12px;padding:5px 11px;border-radius:999px;white-space:nowrap;
+    min-height:30px;display:inline-flex;align-items:center}
+  .chip.empty{background:rgba(255,255,255,.06);color:var(--faint)}
+  .sun{min-width:46px;min-height:44px;display:flex;align-items:center;justify-content:center;
+    border-radius:12px;font-size:11.5px;background:rgba(255,255,255,.05);color:var(--faint);
+    flex-direction:column;gap:2px;padding:0 8px}
+  .sun.on{background:rgba(245,158,11,.18);color:#fcd34d}
+  .tap{min-height:44px;display:flex;align-items:center;gap:10px;flex:1}
+
+  /* ---- week row ---- */
+  .week{display:flex;gap:6px}
+  .wday{flex:1;min-height:52px;border-radius:12px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1px;font-size:11px;color:rgba(2,6,23,.75)}
+  .wday .n{font-size:10px;opacity:.75}
+  .wday.sel{outline:2px solid rgba(255,255,255,.75);outline-offset:1px}
+
+  /* ---- big numbers ---- */
+  .big{font-size:40px;font-weight:600;line-height:1.1}
+  .weak{background:rgba(255,255,255,.04);border-radius:14px;padding:11px 13px;
+    font-size:13.5px;color:var(--muted)}
+
+  /* ---- month grid ---- */
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .cal>*{min-width:0}
+  .calh{font-size:9.5px;color:var(--faint);text-align:center;padding-bottom:2px;
+    overflow:hidden;white-space:nowrap}
+  .cday{aspect-ratio:1;width:100%;border-radius:11px;padding:0;font-size:12.5px;
+    display:flex;align-items:center;justify-content:center}
+  .cday.fut{opacity:.22}
+  .cday.sel{box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+  .cday.today{box-shadow:inset 0 0 0 2px rgba(255,255,255,.45)}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--faint)}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:block}
+  .bar{height:7px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--green);border-radius:99px}
+
+  /* ---- sheet ---- */
+  .ovl{position:fixed;inset:0;background:rgba(2,6,23,.6);z-index:50;display:flex;
+    align-items:flex-end;justify-content:center}
+  .sheet{width:100%;max-width:480px;background:#0b1225;border-radius:22px 22px 0 0;
+    padding:16px 16px 28px;border-top:1px solid var(--line)}
+  .sheet h3{margin:0 0 12px;font-size:15px;font-weight:600}
+  .opt{display:flex;align-items:center;gap:11px;width:100%;padding:13px 12px;
+    border-radius:14px;background:var(--card);margin-bottom:8px;min-height:50px}
+  .dot{width:13px;height:13px;border-radius:99px;flex:none}
+
+  .pick{display:flex;gap:10px}
+  .pick button{flex:1;padding:16px 10px;border-radius:16px;background:var(--card);
+    font-size:15px;min-height:56px}
+  .pick button.on{background:rgba(52,211,153,.18);color:#6ee7b7}
+  .start{width:100%;padding:15px;border-radius:16px;background:var(--green);
+    color:#04121f;font-weight:600;font-size:16px;margin-top:6px}
+  .start[disabled]{opacity:.35}
+  .center{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:18px}
+  .opt.on{background:rgba(255,255,255,.13)}
+  .opt .tick{margin-inline-start:auto;font-size:13px;color:var(--muted)}
+  .test{border:1px dashed rgba(255,255,255,.18);border-radius:14px;padding:12px}
+  .test button{width:100%;padding:11px;border-radius:11px;background:var(--card);
+    font-size:13px;margin-top:7px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   Aqrab — test build
+   Implements the PRD rules exactly: statuses, excused leaving the
+   total, local day keys, 7-day edit window, no streaks.
+   ============================================================ */
+
+var PRAYERS  = ['fajr','dhuhr','asr','maghrib','isha'];
+var PRAYED   = {jamaah:1, on_time:1, late:1};
+var ONTIME   = {jamaah:1, on_time:1};
+var SCOLOR   = {jamaah:'var(--green)', on_time:'var(--teal)', late:'var(--amber)',
+                missed:'var(--grey)', excused:'var(--purple)'};
+var WINDOW   = 30;
+
+/* ---------- strings ---------- */
+var T = {
+  ar:{
+    nav:{today:'اليوم', week:'الأسبوع', month:'الشهر', settings:'الإعدادات'},
+    prayers:{fajr:'الفجر', dhuhr:'الظهر', asr:'العصر', maghrib:'المغرب', isha:'العشاء'},
+    st:{jamaah:'جماعة', on_time:'في الوقت', late:'متأخر', missed:'فائتة', excused:'معذورة',
+        clear:'مسح'},
+    sunnah:'السنة',
+    ofFive:'{a} من {b}',
+    consistency:'الانتظام، آخر ٣٠ يومًا',
+    onTime:'{x}% في الوقت',
+    last7:'هذا الأسبوع',
+    weak:'{p} أضعف صلواتك — {d} من {t} هذا الشهر. حاول الوصول إلى {g}.',
+    weekHint:'من السبت إلى الجمعة. اختر يومًا لتعديله. الأيام الأقدم من ٧ أيام للقراءة فقط.',
+    legFull:'كل الصلوات', legPart:'بعضها', legNone:'لا شيء',
+    calHint:'اختر يومًا لرؤية صلواته.',
+    readOnly:'للقراءة فقط',
+    todayLbl:'اليوم',
+    monthRates:'نسبة كل صلاة هذا الشهر',
+    language:'اللغة', arabic:'العربية', english:'English',
+    gender:'النوع', male:'ذكر', female:'أنثى',
+    version:'الإصدار',
+    pickSt:'كيف صليت {p}؟',
+    firstLang:'اختر اللغة', firstGender:'اختر', start:'ابدأ',
+    testTitle:'أدوات تجربة — ليست من التطبيق',
+    loadSample:'تحميل ٣٠ يومًا من بيانات تجريبية',
+    clearAll:'حذف كل البيانات'
+  },
+  en:{
+    nav:{today:'Today', week:'This week', month:'Month', settings:'Settings'},
+    prayers:{fajr:'Fajr', dhuhr:'Dhuhr', asr:'Asr', maghrib:'Maghrib', isha:'Isha'},
+    st:{jamaah:'In Jamaah', on_time:'On time', late:'Late', missed:'Missed',
+        excused:'Excused', clear:'Clear'},
+    sunnah:'Sunnah',
+    ofFive:'{a} of {b}',
+    consistency:'consistency, last 30 days',
+    onTime:'{x}% on time',
+    last7:'This week',
+    weak:'{p} is your weakest — {d} of {t} this month. Try for {g}.',
+    weekHint:'Saturday to Friday. Pick a day to fix it. Days older than 7 are read only.',
+    legFull:'All prayed', legPart:'Some', legNone:'None',
+    calHint:'Pick a day to see its prayers.',
+    readOnly:'Read only',
+    todayLbl:'Today',
+    monthRates:'Each prayer this month',
+    language:'Language', arabic:'العربية', english:'English',
+    gender:'Gender', male:'Male', female:'Female',
+    version:'Version',
+    pickSt:'How did you pray {p}?',
+    firstLang:'Choose your language', firstGender:'Choose', start:'Start',
+    testTitle:'Test tools — not part of the app',
+    loadSample:'Load 30 days of test data',
+    clearAll:'Delete all data'
+  }
+};
+function t(path, vars){
+  var o = T[S.language], p = path.split('.');
+  for (var i=0;i<p.length;i++) o = o[p[i]];
+  if (vars) for (var k in vars) o = o.replace('{'+k+'}', vars[k]);
+  return o;
+}
+
+/* ---------- day keys: LOCAL time, never UTC ---------- */
+function dayKey(d){
+  d = d || new Date();
+  var mm = String(d.getMonth()+1).padStart(2,'0');
+  var dd = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+mm+'-'+dd;
+}
+function keyToDate(k){ var a = k.split('-').map(Number); return new Date(a[0], a[1]-1, a[2]); }
+function addDays(k, n){ var d = keyToDate(k); d.setDate(d.getDate()+n); return dayKey(d); }
+function daysBetween(a,b){
+  return Math.round((keyToDate(a).getTime() - keyToDate(b).getTime()) / 86400000);
+}
+function lastNDays(n, end){
+  end = end || dayKey(); var out = [];
+  for (var i=n-1;i>=0;i--) out.push(addDays(end, -i));
+  return out;
+}
+function isEditable(k){ var age = daysBetween(dayKey(), k); return age >= 0 && age < 7; }
+function isFuture(k){ return daysBetween(dayKey(), k) < 0; }
+// The week runs Saturday to Friday.
+function weekStartSat(k){
+  var d = keyToDate(k);
+  d.setDate(d.getDate() - ((d.getDay() + 1) % 7));   // Sat=6 -> 0, Sun=0 -> 1, Fri=5 -> 6
+  return dayKey(d);
+}
+function currentWeekDays(){
+  var s = weekStartSat(dayKey()), out = [];
+  for (var i=0;i<7;i++) out.push(addDays(s, i));
+  return out;
+}
+
+/* ---------- storage ---------- */
+var KEY = 'aqrab.data.v1';
+function emptyDay(){
+  var o = {};
+  PRAYERS.forEach(function(p){ o[p] = {status:null, sunnah:false}; });
+  return o;
+}
+function emptyData(){
+  return {version:1, days:{}, language:'ar', gender:null, isFirstOpen:true};
+}
+var S = (function(){
+  try{
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return emptyData();
+    var d = JSON.parse(raw), out = emptyData();
+    out.language = d.language === 'en' ? 'en' : 'ar';
+    out.gender   = (d.gender === 'male' || d.gender === 'female') ? d.gender : null;
+    out.isFirstOpen = d.isFirstOpen !== false;
+    if (d.days) for (var k in d.days){
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      var day = emptyDay();
+      PRAYERS.forEach(function(p){
+        var e = d.days[k][p] || {};
+        day[p] = {status: SCOLOR[e.status] ? e.status : null, sunnah: e.sunnah === true};
+      });
+      out.days[k] = day;
+    }
+    return out;
+  }catch(e){ return emptyData(); }
+})();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ---------- counting rules ---------- */
+// excused NEVER counts as missed and NEVER appears in the total.
+function tally(keys, prayer){
+  var list = prayer ? [prayer] : PRAYERS, total=0, prayed=0, onTime=0;
+  keys.forEach(function(k){
+    var log = S.days[k];
+    list.forEach(function(p){
+      var st = log && log[p] ? log[p].status : null;
+      if (st === 'excused') return;        // leaves the total entirely
+      total++;
+      if (st && PRAYED[st])  prayed++;
+      if (st && ONTIME[st])  onTime++;
+    });
+  });
+  return {total:total, prayed:prayed, onTime:onTime,
+          rate: total===0 ? null : prayed/total,
+          onTimeRate: total===0 ? null : onTime/total};
+}
+function doneToday(){
+  var log = S.days[dayKey()], n = 0;
+  if (!log) return 0;
+  PRAYERS.forEach(function(p){ if (log[p].status && PRAYED[log[p].status]) n++; });
+  return n;
+}
+function dayState(k){
+  var log = S.days[k];
+  if (!log) return 'none';
+  var slots = 0, prayed = 0;
+  PRAYERS.forEach(function(p){
+    if (log[p].status === 'excused') return;
+    slots++;
+    if (log[p].status && PRAYED[log[p].status]) prayed++;
+  });
+  if (slots === 0) return 'neutral';
+  if (prayed === slots) return 'full';
+  return prayed > 0 ? 'partial' : 'none';
+}
+function stateColor(s){
+  return s==='full' ? 'var(--green)' : s==='partial' ? 'var(--amber)'
+       : s==='neutral' ? 'var(--purple)' : 'rgba(255,255,255,.10)';
+}
+// weakest prayer: only after 7 days hold at least one logged prayer
+function weakest(){
+  var keys = lastNDays(WINDOW);
+  var logged = keys.filter(function(k){
+    var log = S.days[k];
+    return log && PRAYERS.some(function(p){ return log[p].status; });
+  });
+  if (logged.length < 7) return null;
+  var best = null;
+  PRAYERS.forEach(function(p){
+    var r = tally(keys, p);
+    if (r.rate === null) return;
+    if (!best || r.rate < best.rate) best = {prayer:p, rate:r.rate, done:r.prayed, total:r.total};
+  });
+  if (!best) return null;
+  best.target = best.done === 0 ? 1 : Math.min(best.total, Math.ceil(best.done * 1.2));
+  return best;
+}
+
+/* ---------- view state ---------- */
+var view     = S.isFirstOpen ? 'first' : 'today';
+var selected = dayKey();
+var sheet    = null;                 // {prayer, day}
+var step     = 1;                    // first-open step
+var draft    = {language:S.language, gender:null};
+var mCur     = (function(){ var d = new Date(); return {y:d.getFullYear(), m:d.getMonth()}; })();
+var vTaps    = 0, showTest = false;   // test tools hide behind 5 taps on the version
+var mSel     = null;                  // day picked in the month calendar
+
+function applyDir(){
+  document.documentElement.lang = S.language;
+  document.documentElement.dir  = S.language === 'ar' ? 'rtl' : 'ltr';
+}
+function locale(){ return S.language === 'ar' ? 'ar-EG' : 'en-GB'; }
+function pct(x){ return x === null ? '—' : Math.round(x*100) + '%'; }
+
+/* ---------- pieces ---------- */
+function weekRow(){
+  var keys = currentWeekDays(), out = '<div class="week">';
+  keys.forEach(function(k){
+    var d = keyToDate(k), fut = isFuture(k), st = fut ? 'none' : dayState(k);
+    var ink = (st==='none') ? 'rgba(230,235,244,.5)' : 'rgba(2,6,23,.78)';
+    out += '<button class="wday'+(k===selected?' sel':'')+'" '+(fut?'disabled':'')
+        +  ' data-act="pick" data-day="'+k+'"'
+        +  ' style="background:'+stateColor(st)+';color:'+ink+(fut?';opacity:.3':'')+'">'
+        +  '<span>'+d.toLocaleDateString(locale(), {weekday:'narrow'})+'</span>'
+        +  '<span class="n">'+d.getDate()+'</span></button>';
+  });
+  return out + '</div>';
+}
+function prayerRows(day){
+  var log = S.days[day] || emptyDay(), ro = !isEditable(day), out = '';
+  PRAYERS.forEach(function(p){
+    var e = log[p];
+    var chip = e.status
+      ? '<span class="chip" style="background:'+SCOLOR[e.status]+'22;color:'+SCOLOR[e.status]+'">'
+        + t('st.'+e.status) + '</span>'
+      : '<span class="chip empty">+</span>';
+    out += '<div class="prow'+(ro?' ro':'')+'">'
+        +   '<button class="tap" '+(ro?'disabled':'')+' data-act="sheet" data-prayer="'+p+'" data-day="'+day+'">'
+        +     '<span class="pname">'+t('prayers.'+p)+'</span>'+chip
+        +   '</button>'
+        +   '<button class="sun'+(e.sunnah?' on':'')+'" '+(ro?'disabled':'')
+        +     ' data-act="sunnah" data-prayer="'+p+'" data-day="'+day+'">'
+        +     '<span>'+t('sunnah')+'</span><span>'+(e.sunnah?'✓':'·')+'</span>'
+        +   '</button>'
+        + '</div>';
+  });
+  return out;
+}
+
+/* ---------- screens ---------- */
+function screenFirst(){
+  if (step === 1){
+    return '<div class="center">'
+      + '<div><h1>أقرب · Aqrab</h1></div>'
+      + '<div><h2>'+(draft.language==='ar'?'اختر اللغة':'Choose your language')+'</h2>'
+      + '<div class="pick">'
+      +   '<button data-act="dlang" data-v="ar" class="'+(draft.language==='ar'?'on':'')+'">العربية</button>'
+      +   '<button data-act="dlang" data-v="en" class="'+(draft.language==='en'?'on':'')+'">English</button>'
+      + '</div></div>'
+      + '<button class="start" data-act="step2">'+(draft.language==='ar'?'التالي':'Next')+'</button>'
+      + '</div>';
+  }
+  var ar = draft.language === 'ar';
+  return '<div class="center">'
+    + '<div><h1>أقرب · Aqrab</h1></div>'
+    + '<div><h2>'+(ar?'اختر':'Choose')+'</h2>'
+    + '<div class="pick">'
+    +   '<button data-act="dgen" data-v="male" class="'+(draft.gender==='male'?'on':'')+'">'+(ar?'ذكر':'Male')+'</button>'
+    +   '<button data-act="dgen" data-v="female" class="'+(draft.gender==='female'?'on':'')+'">'+(ar?'أنثى':'Female')+'</button>'
+    + '</div></div>'
+    + '<button class="start" data-act="finish" '+(draft.gender?'':'disabled')+'>'+(ar?'ابدأ':'Start')+'</button>'
+    + '</div>';
+}
+
+function screenToday(){
+  var keys = lastNDays(WINDOW), r = tally(keys), w = weakest();
+  var d = keyToDate(dayKey());
+  var out = '<div class="stack">'
+    + '<div><h1>'+t('nav.today')+'</h1>'
+    +   '<div class="muted">'+d.toLocaleDateString(locale(), {dateStyle:'full'})+'</div>'
+    +   '<div class="muted">'+t('ofFive', {a:doneToday(), b:5})+'</div></div>'
+    + '<div class="card"><div class="big">'+pct(r.rate)+'</div>'
+    +   '<div class="muted" style="font-size:13px">'+t('consistency')+'</div>'
+    +   '<div class="faint" style="margin-top:4px">'
+    +     (r.onTimeRate===null ? '—' : t('onTime',{x:Math.round(r.onTimeRate*100)}))+'</div></div>';
+  if (w) out += '<div class="weak">'+t('weak', {p:t('prayers.'+w.prayer), d:w.done,
+                 t:w.total, g:w.target})+'</div>';
+  out += '<div><h2>'+t('last7')+'</h2>'+weekRow()+'</div>'
+      +  '<div class="stack" style="gap:8px">'+prayerRows(selected)+'</div>'
+      + '</div>';
+  return out;
+}
+
+function screenWeek(){
+  var ro = !isEditable(selected), d = keyToDate(selected);
+  return '<div class="stack">'
+    + '<div><h1>'+t('nav.week')+'</h1><div class="faint">'+t('weekHint')+'</div></div>'
+    + weekRow()
+    + '<div class="row"><div class="pname" style="font-size:15px;font-weight:500">'
+    +   (selected===dayKey() ? t('todayLbl') : d.toLocaleDateString(locale(),{dateStyle:'long'}))
+    +   '</div>'+(ro?'<span class="faint">'+t('readOnly')+'</span>':'')+'</div>'
+    + '<div class="stack" style="gap:8px">'+prayerRows(selected)+'</div>'
+    + '</div>';
+}
+
+function screenMonth(){
+  var first = new Date(mCur.y, mCur.m, 1), n = new Date(mCur.y, mCur.m+1, 0).getDate();
+  var now = new Date(), atNow = (mCur.y===now.getFullYear() && mCur.m===now.getMonth());
+  var keys = [];
+  for (var i=1;i<=n;i++) keys.push(dayKey(new Date(mCur.y, mCur.m, i)));
+
+  // A real calendar: 7 columns, Saturday first, one row per week.
+  var satBase = new Date(2026, 10, 28);          // a known Saturday, for the column names
+  var g = '<div class="cal">';
+  for (var i=0;i<7;i++){
+    var h = new Date(satBase.getTime()); h.setDate(h.getDate()+i);
+    g += '<div class="calh">'+h.toLocaleDateString(locale(), {weekday:'short'})+'</div>';
+  }
+  var offset = (first.getDay() + 1) % 7;         // blanks before day 1 (Sat = 0)
+  for (var i=0;i<offset;i++) g += '<div></div>';
+  keys.forEach(function(k){
+    var d = keyToDate(k), fut = isFuture(k), st = fut ? 'none' : dayState(k);
+    var ink = (st==='none') ? 'rgba(230,235,244,.45)' : 'rgba(2,6,23,.8)';
+    g += '<button class="cday'+(fut?' fut':'')+(k===mSel?' sel':'')
+      +    (k===dayKey()?' today':'')+'" '+(fut?'disabled':'')
+      +    ' data-act="cday" data-day="'+k+'"'
+      +    ' style="background:'+stateColor(st)+';color:'+ink+'">'+d.getDate()+'</button>';
+  });
+  g += '</div>';
+
+  g += '<div class="legend">'
+    +    '<span><i style="background:var(--green)"></i>'+t('legFull')+'</span>'
+    +    '<span><i style="background:var(--amber)"></i>'+t('legPart')+'</span>'
+    +    '<span><i style="background:rgba(255,255,255,.10)"></i>'+t('legNone')+'</span>'
+    +  '</div>';
+
+  if (mSel){
+    var sd = keyToDate(mSel);
+    g += '<div><div class="row" style="justify-content:space-between;margin-bottom:8px">'
+      +    '<span style="font-size:14px;font-weight:500">'
+      +      sd.toLocaleDateString(locale(), {dateStyle:'long'})+'</span>'
+      +    (isEditable(mSel) ? '' : '<span class="faint">'+t('readOnly')+'</span>')
+      +  '</div>'
+      +  '<div class="stack" style="gap:8px">'+prayerRows(mSel)+'</div></div>';
+  } else {
+    g += '<div class="faint">'+t('calHint')+'</div>';
+  }
+
+  var bars = '';
+  PRAYERS.forEach(function(p){
+    var r = tally(keys, p);
+    bars += '<div style="margin-bottom:9px"><div class="row" style="justify-content:space-between">'
+      + '<span style="font-size:13px">'+t('prayers.'+p)+'</span>'
+      + '<span class="faint">'+pct(r.rate)+'</span></div>'
+      + '<div class="bar"><i style="width:'+(r.rate===null?0:Math.round(r.rate*100))+'%"></i></div></div>';
+  });
+
+  return '<div class="stack">'
+    + '<div class="row" style="justify-content:space-between">'
+    +   '<button data-act="mprev" style="padding:8px 14px;background:var(--card);border-radius:12px">‹</button>'
+    +   '<h1 style="margin:0">'+first.toLocaleDateString(locale(),{month:'long', year:'numeric'})+'</h1>'
+    +   '<button data-act="mnext" '+(atNow?'disabled':'')+' style="padding:8px 14px;background:var(--card);border-radius:12px;'+(atNow?'opacity:.3':'')+'">›</button>'
+    + '</div>'
+    + g
+    + '<div><h2>'+t('monthRates')+'</h2>'+bars+'</div>'
+    + '</div>';
+}
+
+function screenSettings(){
+  return '<div class="stack">'
+    + '<h1>'+t('nav.settings')+'</h1>'
+    + '<div><h2>'+t('language')+'</h2><div class="pick">'
+    +   '<button data-act="lang" data-v="ar" class="'+(S.language==='ar'?'on':'')+'">'+t('arabic')+'</button>'
+    +   '<button data-act="lang" data-v="en" class="'+(S.language==='en'?'on':'')+'">'+t('english')+'</button>'
+    + '</div></div>'
+    + '<div><h2>'+t('gender')+'</h2><div class="pick">'
+    +   '<button data-act="gen" data-v="male" class="'+(S.gender==='male'?'on':'')+'">'+t('male')+'</button>'
+    +   '<button data-act="gen" data-v="female" class="'+(S.gender==='female'?'on':'')+'">'+t('female')+'</button>'
+    + '</div></div>'
+    + '<button class="faint" data-act="vtap" style="text-align:start;padding:4px 0">'
+    +   t('version')+' 0.1.0</button>'
+    + (showTest
+        ? '<div class="test"><div class="faint">'+t('testTitle')+'</div>'
+          + '<button data-act="sample">'+t('loadSample')+'</button>'
+          + '<button data-act="wipe">'+t('clearAll')+'</button></div>'
+        : '')
+    + '</div>';
+}
+
+function sheetHtml(){
+  if (!sheet) return '';
+  var list = ['jamaah','on_time','late','missed'];
+  if (S.gender === 'female') list.push('excused');
+  var log = S.days[sheet.day], cur = log && log[sheet.prayer] ? log[sheet.prayer].status : null;
+  var out = '<div class="ovl" data-act="close"><div class="sheet" data-stop="1">'
+    + '<h3>'+t('pickSt', {p:t('prayers.'+sheet.prayer)})+'</h3>';
+  list.forEach(function(s){
+    var on = (s === cur);
+    out += '<button class="opt'+(on?' on':'')+'" data-act="set" data-v="'+s+'">'
+        +   '<span class="dot" style="background:'+SCOLOR[s]+'"></span>'+t('st.'+s)
+        +   (on ? '<span class="tick">✓</span>' : '') + '</button>';
+  });
+  return out + '</div></div>';
+}
+
+/* ---------- render ---------- */
+function render(){
+  applyDir();
+  var body =
+      view==='first'    ? screenFirst()
+    : view==='today'    ? screenToday()
+    : view==='week'     ? screenWeek()
+    : view==='month'    ? screenMonth()
+    :                     screenSettings();
+
+  var tabs = '';
+  if (view !== 'first'){
+    tabs = '<nav class="tabs"><div class="in">';
+    ['today','week','month','settings'].forEach(function(v){
+      tabs += '<button data-act="tab" data-v="'+v+'" class="'+(view===v?'on':'')+'">'
+           +  t('nav.'+v)+'</button>';
+    });
+    tabs += '</div></nav>';
+  }
+  document.getElementById('app').innerHTML = body + sheetHtml();
+  var old = document.querySelector('nav.tabs');
+  if (old) old.remove();
+  if (tabs) document.body.insertAdjacentHTML('beforeend', tabs);
+}
+
+/* ---------- actions ---------- */
+/* Tapping the status that is already set removes it. That is the undo. */
+function setStatus(day, prayer, status){
+  if (!isEditable(day)) return;
+  if (!S.days[day]) S.days[day] = emptyDay();
+  var cur = S.days[day][prayer].status;
+  S.days[day][prayer].status = (cur === status) ? null : status;
+  save();
+}
+function toggleSunnah(day, prayer){
+  if (!isEditable(day)) return;
+  if (!S.days[day]) S.days[day] = emptyDay();
+  S.days[day][prayer].sunnah = !S.days[day][prayer].sunnah;   // never touches status
+  save();
+}
+function loadSample(){
+  var today = dayKey();
+  for (var i=0;i<30;i++){
+    var k = addDays(today, -i), day = emptyDay();
+    if (S.gender === 'female' && i >= 7 && i <= 11){
+      PRAYERS.forEach(function(p){ day[p].status = 'excused'; });
+    } else {
+      day.fajr.status    = (i%3===0) ? 'missed'  : (i%6===1 ? 'jamaah' : 'on_time');
+      day.dhuhr.status   = (i%11===0) ? 'missed' : 'on_time';
+      day.asr.status     = (i%2===0) ? 'missed'  : 'late';       // weakest on purpose
+      day.maghrib.status = (i%4===0) ? 'jamaah'  : 'on_time';
+      day.isha.status    = (i%5===0) ? 'late'    : 'on_time';
+      day.dhuhr.sunnah   = (i%3===0);
+    }
+    S.days[k] = day;
+  }
+  save();
+}
+
+document.addEventListener('click', function(ev){
+  var el = ev.target.closest('[data-act]');
+  if (!el) return;
+  var a = el.getAttribute('data-act'), v = el.getAttribute('data-v');
+
+  if (a === 'close' && ev.target.closest('[data-stop]')) return;
+
+  switch(a){
+    case 'dlang':  draft.language = v; S.language = v; break;
+    case 'step2':  step = 2; break;
+    case 'dgen':   draft.gender = v; break;
+    case 'finish':
+      S.language = draft.language; S.gender = draft.gender; S.isFirstOpen = false;
+      save(); view = 'today'; break;
+    case 'tab':    view = v; break;
+    case 'pick':   selected = el.getAttribute('data-day'); break;
+    case 'sheet':  sheet = {prayer:el.getAttribute('data-prayer'),
+                            day:el.getAttribute('data-day')}; break;
+    case 'set':    setStatus(sheet.day, sheet.prayer, v); sheet = null; break;
+    case 'close':  sheet = null; break;
+    case 'sunnah': toggleSunnah(el.getAttribute('data-day'), el.getAttribute('data-prayer')); break;
+    case 'lang':   S.language = v; save(); break;
+    case 'gen':    S.gender = v; save(); break;
+    case 'cday':   mSel = el.getAttribute('data-day'); break;
+    case 'mprev':  mCur.m--; if (mCur.m < 0){ mCur.m = 11; mCur.y--; } mSel = null; break;
+    case 'mnext':  mCur.m++; if (mCur.m > 11){ mCur.m = 0; mCur.y++; } mSel = null; break;
+    case 'vtap':   vTaps++; if (vTaps >= 5){ showTest = true; } break;
+    case 'sample': loadSample(); break;
+    case 'wipe':   S.days = {}; save(); break;
+    default: return;
+  }
+  render();
+});
+
+/* new day while the page is open */
+var lastSeen = dayKey();
+setInterval(function(){
+  var now = dayKey();
+  if (now !== lastSeen){ lastSeen = now; selected = now; render(); }
+}, 30000);
+
+/* Never show a blank screen: if the first render throws, say what broke. */
+try {
+  render();
+} catch (err) {
+  document.getElementById('app').textContent =
+    'Something went wrong: ' + ((err && err.message) ? err.message : String(err));
+}
+
+/* Service worker: makes the app installable and openable offline.
+   Fails quietly where service workers are not allowed. */
+if ('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
