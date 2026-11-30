@@ -9,5 +9,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   test: {
     include: ['src/**/*.test.ts'],
+    // A real user time zone (UTC+2), so local-vs-UTC day bugs show up in tests.
+    env: { TZ: 'Africa/Cairo' },
   },
 });
