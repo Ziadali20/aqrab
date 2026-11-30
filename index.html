@@ -137,7 +137,6 @@ var T = {
     consistency:'الانتظام، آخر ٣٠ يومًا',
     onTime:'{x}% في الوقت',
     weak:'{p} أضعف صلواتك — {d} من {t} هذا الشهر. حاول الوصول إلى {g}.',
-    weekHint:'من السبت إلى الجمعة. اختر يومًا لتعديله. الأيام الأقدم من ٧ أيام للقراءة فقط.',
     legFull:'كل الصلوات', legPart:'بعضها', legNone:'لا شيء',
     calHint:'اختر يومًا لرؤية صلواته.',
     readOnly:'للقراءة فقط',
@@ -162,7 +161,6 @@ var T = {
     consistency:'consistency, last 30 days',
     onTime:'{x}% on time',
     weak:'{p} is your weakest — {d} of {t} this month. Try for {g}.',
-    weekHint:'Saturday to Friday. Pick a day to fix it. Days older than 7 are read only.',
     legFull:'All prayed', legPart:'Some', legNone:'None',
     calHint:'Pick a day to see its prayers.',
     readOnly:'Read only',
@@ -407,7 +405,7 @@ function screenToday(){
 function screenWeek(){
   var ro = !isEditable(selected), d = keyToDate(selected);
   return '<div class="stack">'
-    + '<div><h1>'+t('nav.week')+'</h1><div class="faint">'+t('weekHint')+'</div></div>'
+    + '<h1>'+t('nav.week')+'</h1>'
     + weekRow()
     + '<div class="row"><div class="pname" style="font-size:15px;font-weight:500">'
     +   (selected===dayKey() ? t('todayLbl') : d.toLocaleDateString(locale(),{dateStyle:'long'}))
