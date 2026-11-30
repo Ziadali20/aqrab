@@ -181,7 +181,9 @@ export function createUsage(env: UsageEnv) {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (env.apiKey) {
         headers.apikey = env.apiKey;
-        headers.Authorization = `Bearer ${env.apiKey}`;
+        // Old anon keys are JWTs and also go in Authorization. New publishable
+        // keys (sb_publishable_...) are not JWTs and must not.
+        if (env.apiKey.startsWith('eyJ')) headers.Authorization = `Bearer ${env.apiKey}`;
         headers.Prefer = 'return=minimal';
       }
       const res = await env.fetch(env.endpoint, {

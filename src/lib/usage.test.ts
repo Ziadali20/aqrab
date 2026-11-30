@@ -67,6 +67,19 @@ describe('with an endpoint', () => {
     expect(usage.readQueue()).toEqual([]);
   });
 
+  test('a new publishable key goes in apikey only, an old JWT key in both', async () => {
+    const headersFor = async (apiKey: string) => {
+      const { fetch, usage } = setup({ endpoint, apiKey });
+      await usage.track('app_opened', sampleData());
+      return (fetch.mock.calls[0] as unknown as [string, RequestInit])[1].headers as Record<string, string>;
+    };
+    const pub = await headersFor('sb_publishable_abc');
+    expect(pub.apikey).toBe('sb_publishable_abc');
+    expect(pub.Authorization).toBeUndefined();
+    const jwt = await headersFor('eyJhbGciOiJIUzI1NiJ9.x.y');
+    expect(jwt.Authorization).toBe('Bearer eyJhbGciOiJIUzI1NiJ9.x.y');
+  });
+
   test('queues while offline and sends when back online', async () => {
     let online = false;
     const { fetch, usage } = setup({ endpoint, online: () => online });

@@ -5,8 +5,9 @@
  *
  * To send for real, see SETUP.md:
  *   AQRAB_ENDPOINT = your Supabase table endpoint
- *   AQRAB_KEY      = your Supabase anon key (public by design; the table is
- *                    insert-only, so this key cannot read anything back)
+ *   AQRAB_KEY      = your Supabase publishable key (sb_publishable_...) or
+ *                    legacy anon key. Public by design: the table is
+ *                    insert-only, so this key cannot read anything back.
  */
 window.AQRAB_ENDPOINT = '';
 window.AQRAB_KEY = '';
