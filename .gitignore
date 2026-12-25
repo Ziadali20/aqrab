@@ -1,0 +1,31 @@
+# Installed packages and build output (made again by npm install / npm run build)
+node_modules/
+dist/
+dist-ssr/
+.vite/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Secrets and local settings: never commit these
+.env
+.env.*
+!.env.example
+*.local
+
+# Editor and system files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# A VS Code extension's local files (machine paths, not part of the app)
+.github/modernize/
+
+# Project notes for this laptop only: never in the repo
+CLAUDE.md
