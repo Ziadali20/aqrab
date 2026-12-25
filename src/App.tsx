@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { StatusSheet } from './components/StatusSheet';
 import { TabBar } from './components/TabBar';
+import { Toast } from './components/Toast';
 import { applyLanguage } from './i18n';
 import { Admin } from './screens/Admin';
 import { FirstOpen } from './screens/FirstOpen';
 import { Month } from './screens/Month';
 import { Settings } from './screens/Settings';
 import { Today } from './screens/Today';
-import { Week } from './screens/Week';
+import { Welcome } from './screens/Welcome';
 import { useAppStore } from './store/useAppStore';
 
 export function App() {
@@ -39,15 +40,16 @@ export function App() {
 
   return (
     <>
-      <main className="mx-auto max-w-[480px] px-4 pt-[22px] pb-[110px]">
+      <main className="mx-auto max-w-[480px] px-5 pt-5 pb-[96px]">
         {view === 'first' ? <FirstOpen />
+          : view === 'welcome' ? <Welcome />
           : view === 'today' ? <Today />
-          : view === 'week' ? <Week />
           : view === 'month' ? <Month />
           : view === 'admin' ? <Admin />
           : <Settings />}
       </main>
-      {view !== 'first' && view !== 'admin' && <TabBar />}
+      {view !== 'first' && view !== 'welcome' && view !== 'admin' && <TabBar />}
+      {view !== 'first' && <Toast />}
       <StatusSheet />
     </>
   );
