@@ -17,8 +17,8 @@ export function Choice<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onPick(o.value)}
-          className={`min-h-14 flex-1 rounded-2xl px-2.5 py-4 text-[15px] ${
-            o.value === value ? 'bg-green/18 text-emerald-300' : 'bg-card'
+          className={`min-h-14 flex-1 rounded-full px-2.5 py-4 text-[15px] ${
+            o.value === value ? 'bg-accent text-white' : 'surface'
           }`}
         >
           {o.label}

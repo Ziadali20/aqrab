@@ -26,3 +26,13 @@ export function dateLocale(lang: Language): string {
 }
 
 export default i18n;
+
+// Numbers in the app's language: "٧٨" in Arabic, "78" in English.
+export function fmtNum(n: number, lang: Language): string {
+  return new Intl.NumberFormat(dateLocale(lang)).format(n);
+}
+
+// A rate as a percentage, or a dash when there is nothing to count yet.
+export function fmtPct(x: number | null, lang: Language): string {
+  return x === null ? '—' : new Intl.NumberFormat(dateLocale(lang), { style: 'percent' }).format(x);
+}
