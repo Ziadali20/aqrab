@@ -1,4 +1,5 @@
-// Day keys, the Saturday-to-Friday week, and the 7-day edit window. R4 R7
+// Day keys, the day strip on Home, the Saturday-to-Friday week (Month
+// columns), and the 7-day edit window. R4 R15
 //
 // A day key is 'YYYY-MM-DD' in LOCAL time. Build it from getFullYear,
 // getMonth and getDate. Never use toISOString: that is UTC, so a prayer
@@ -6,7 +7,6 @@
 
 import type { DayKey } from '../types';
 
-export const EDIT_WINDOW = 7; // today plus the 6 days before it
 
 export function dayKey(d: Date = new Date()): DayKey {
   const mm = String(d.getMonth() + 1).padStart(2, '0');
@@ -42,10 +42,9 @@ export function lastNDays(n: number, end: DayKey = dayKey()): DayKey[] {
   return out;
 }
 
-// R4: today and the 6 days before it. Never a future day, even if the clock is wrong.
+// R4 (changed 22 Dec 2026): any day up to today. Never a future day.
 export function isEditable(k: DayKey, today: DayKey = dayKey()): boolean {
-  const age = daysBetween(today, k);
-  return age >= 0 && age < EDIT_WINDOW;
+  return daysBetween(today, k) >= 0;
 }
 
 export function isFuture(k: DayKey, today: DayKey = dayKey()): boolean {
@@ -61,4 +60,17 @@ export function weekStartSat(k: DayKey): DayKey {
 export function currentWeekDays(today: DayKey = dayKey()): DayKey[] {
   const start = weekStartSat(today);
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
+}
+
+// The day strip on Home: the last 30 days, today, and 2 days ahead,
+// oldest first. The days ahead are shown greyed so today is not stuck
+// at the very edge; they can never be picked.
+// Home's day strip (25 Dec 2026; it was 30 back and 2 ahead): 7 days in
+// all — the 4 days before today, today, then 2 greyed days ahead, oldest
+// first. Older days are logged from Month.
+export const STRIP_DAYS = 5; // today and the 4 days before it
+export const STRIP_AHEAD = 2;
+
+export function stripDays(today: DayKey = dayKey()): DayKey[] {
+  return [...lastNDays(STRIP_DAYS, today), ...Array.from({ length: STRIP_AHEAD }, (_, i) => addDays(today, i + 1))];
 }

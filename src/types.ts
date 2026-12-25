@@ -3,8 +3,9 @@
 export const PRAYERS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;
 export type Prayer = (typeof PRAYERS)[number];
 
-// One status per prayer (R1). Order here is the order in the status sheet.
-export const STATUSES = ['jamaah', 'on_time', 'late', 'missed', 'excused'] as const;
+// One status per prayer (R1). Order here is the order in the status sheet:
+// best to worst, as the client set it on 14 Dec 2026. Excused stays last.
+export const STATUSES = ['masjid', 'jamaah', 'on_time', 'late', 'missed', 'excused'] as const;
 export type PrayerStatus = (typeof STATUSES)[number];
 
 // status null = not logged yet. Sunnah is separate and never affects a rate (R2).

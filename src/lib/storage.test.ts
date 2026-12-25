@@ -93,3 +93,19 @@ describe('migrate: bad fields are cleaned one by one', () => {
     expect(d).not.toHaveProperty('extra');
   });
 });
+
+test('At Masjid, added 14 Dec 2026, survives a save and load', () => {
+  const kv = memoryKV();
+  const d = emptyData();
+  const log = emptyDay();
+  log.fajr.status = 'masjid';
+  d.days['2026-12-14'] = log;
+  saveData(d, kv);
+  expect(loadData(kv).days['2026-12-14']?.fajr.status).toBe('masjid');
+});
+
+test('an unknown status from a newer app is dropped, not kept', () => {
+  const raw = { version: 1, days: { '2026-12-14': { fajr: { status: 'hovering', sunnah: true } } } };
+  const day = migrate(raw).days['2026-12-14'];
+  expect(day?.fajr).toEqual({ status: null, sunnah: true });
+});

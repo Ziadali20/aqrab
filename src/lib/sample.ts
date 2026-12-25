@@ -14,7 +14,7 @@ export function sampleDays(today: DayKey, gender: Gender | null): Record<DayKey,
       day.fajr.status = i % 3 === 0 ? 'missed' : i % 6 === 1 ? 'jamaah' : 'on_time';
       day.dhuhr.status = i % 11 === 0 ? 'missed' : 'on_time';
       day.asr.status = i % 2 === 0 ? 'missed' : 'late';
-      day.maghrib.status = i % 4 === 0 ? 'jamaah' : 'on_time';
+      day.maghrib.status = i % 4 === 0 ? 'jamaah' : i % 3 === 0 ? 'masjid' : 'on_time';
       day.isha.status = i % 5 === 0 ? 'late' : 'on_time';
       day.dhuhr.sunnah = i % 3 === 0;
     }

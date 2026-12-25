@@ -1,7 +1,8 @@
 // Rates, day colour, and the weakest prayer. R3 R12 R13 R15
 //
 // How each status counts (CLAUDE.md, decision 3):
-//   jamaah, on_time  in the total, prayed, on time
+//   masjid, jamaah,
+//   on_time          in the total, prayed, on time
 //   late             in the total, prayed, NOT on time
 //   missed           in the total, not prayed
 //   not logged       in the total, not prayed
@@ -16,11 +17,11 @@ export const WEAKEST_MIN_DAYS = 7; // days with a log before the weakest prayer 
 export type Days = Record<DayKey, DayLog>;
 
 export function isPrayed(s: PrayerStatus | null): boolean {
-  return s === 'jamaah' || s === 'on_time' || s === 'late';
+  return s === 'masjid' || s === 'jamaah' || s === 'on_time' || s === 'late';
 }
 
 export function isOnTime(s: PrayerStatus | null): boolean {
-  return s === 'jamaah' || s === 'on_time';
+  return s === 'masjid' || s === 'jamaah' || s === 'on_time';
 }
 
 export interface Tally {
@@ -32,7 +33,10 @@ export interface Tally {
 }
 
 // Counts over some days, for one prayer or all five.
-export function tally(days: Days, keys: DayKey[], prayer?: Prayer): Tally {
+// `today`, when given: a prayer of today that is not logged yet is left out,
+// because its time may not have come. It counts once it is logged. Without
+// this, every morning the later prayers lost a point (fixed 25 Dec 2026).
+export function tally(days: Days, keys: DayKey[], prayer?: Prayer, today?: DayKey): Tally {
   const list = prayer ? [prayer] : PRAYERS;
   let total = 0;
   let prayed = 0;
@@ -41,6 +45,7 @@ export function tally(days: Days, keys: DayKey[], prayer?: Prayer): Tally {
     for (const p of list) {
       const st = days[k]?.[p].status ?? null;
       if (st === 'excused') continue; // leaves the total entirely
+      if (st === null && k === today) continue; // not due yet, or not logged yet
       total++;
       if (isPrayed(st)) prayed++;
       if (isOnTime(st)) onTime++;
@@ -60,6 +65,28 @@ export function prayedCount(days: Days, k: DayKey): number {
   const log = days[k];
   if (!log) return 0;
   return PRAYERS.filter((p) => isPrayed(log[p].status)).length;
+}
+
+// R3 on Home: "3 of 5". Excused leaves the total here too, so a woman
+// excused from two prayers sees "3 of 3", never "3 of 5".
+export function dayCount(days: Days, k: DayKey): { prayed: number; total: number } {
+  const log = days[k];
+  if (!log) return { prayed: 0, total: PRAYERS.length };
+  let total = 0;
+  let prayed = 0;
+  for (const p of PRAYERS) {
+    const st = log[p].status;
+    if (st === 'excused') continue;
+    total++;
+    if (isPrayed(st)) prayed++;
+  }
+  return { prayed, total };
+}
+
+// The first prayer of the day with nothing logged. Home marks it as "next".
+export function nextUnlogged(log: DayLog | undefined): Prayer | null {
+  if (!log) return PRAYERS[0];
+  return PRAYERS.find((p) => log[p].status === null) ?? null;
 }
 
 // The colour of a day in the week row and the calendar.
@@ -108,7 +135,7 @@ export function weakest(days: Days, today: DayKey = dayKey()): Weakest | null {
 
   let best: Weakest | null = null;
   for (const p of PRAYERS) {
-    const r = tally(days, keys, p);
+    const r = tally(days, keys, p, today);
     if (r.rate === null) continue;
     if (!best || r.rate < best.rate) {
       best = { prayer: p, rate: r.rate, done: r.prayed, total: r.total, target: 0 };

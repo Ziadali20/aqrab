@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { emptyDay, PRAYERS, type DayLog, type PrayerStatus } from '../types';
-import { dayState, prayedCount, tally, weakest, type Days } from './consistency';
+import { dayCount, dayState, nextUnlogged, prayedCount, tally, weakest, type Days } from './consistency';
 import { addDays, lastNDays } from './day';
 
 const TODAY = '2026-11-30';
@@ -21,6 +21,7 @@ function day(statuses: Partial<Record<keyof DayLog, PrayerStatus | null>>): DayL
 describe('the status table: one row each', () => {
   const k = [TODAY];
   const cases: [PrayerStatus | null, { total: number; prayed: number; onTime: number }][] = [
+    ['masjid', { total: 1, prayed: 1, onTime: 1 }],
     ['jamaah', { total: 1, prayed: 1, onTime: 1 }],
     ['on_time', { total: 1, prayed: 1, onTime: 1 }],
     ['late', { total: 1, prayed: 1, onTime: 0 }],
@@ -84,6 +85,27 @@ describe('R12: rate and on-time rate', () => {
     const b = day({ fajr: 'missed' });
     for (const p of PRAYERS) b[p].sunnah = true;
     expect(tally({ [TODAY]: a }, [TODAY])).toEqual(tally({ [TODAY]: b }, [TODAY]));
+  });
+});
+
+describe('today\'s prayers that are not logged yet are left out (25 Dec 2026)', () => {
+  test('morning: Fajr logged, the rest not yet — only Fajr counts today', () => {
+    const days = { [TODAY]: day({ fajr: 'jamaah' }) };
+    expect(tally(days, [TODAY], undefined, TODAY)).toMatchObject({ total: 1, prayed: 1, rate: 1 });
+    // without today, the old way: 5 in the total
+    expect(tally(days, [TODAY])).toMatchObject({ total: 5, prayed: 1 });
+  });
+  test('per prayer in a month: Isha not yet logged today does not lower Isha', () => {
+    const y = addDays(TODAY, -1);
+    const days = { [y]: day({ isha: 'on_time' }), [TODAY]: day({ fajr: 'on_time' }) };
+    expect(tally(days, [y, TODAY], 'isha', TODAY)).toMatchObject({ total: 1, prayed: 1, rate: 1 });
+  });
+  test('a past day with nothing logged still counts as not prayed', () => {
+    const y = addDays(TODAY, -1);
+    expect(tally({}, [y, TODAY], 'asr', TODAY)).toMatchObject({ total: 1, prayed: 0, rate: 0 });
+  });
+  test('once logged today, it counts — missed too', () => {
+    expect(tally({ [TODAY]: day({ asr: 'missed' }) }, [TODAY], 'asr', TODAY)).toMatchObject({ total: 1, prayed: 0 });
   });
 });
 
@@ -190,5 +212,40 @@ describe('R13: weakest prayer', () => {
     const days: Days = {};
     for (let i = 0; i < 7; i++) days[addDays(TODAY, -i)] = allDay('missed');
     expect(weakest(days, TODAY)?.prayer).toBe('fajr');
+  });
+});
+
+describe('Home: "x of y" for a day', () => {
+  test('counts At Masjid as prayed', () => {
+    const d = { [TODAY]: day({ fajr: 'masjid', dhuhr: 'on_time', asr: 'late' }) };
+    expect(dayCount(d, TODAY)).toEqual({ prayed: 3, total: 5 });
+  });
+
+  test('excused leaves the total, so it reads 3 of 3, not 3 of 5', () => {
+    const d = { [TODAY]: day({ fajr: 'excused', dhuhr: 'excused', asr: 'on_time', maghrib: 'masjid', isha: 'late' }) };
+    expect(dayCount(d, TODAY)).toEqual({ prayed: 3, total: 3 });
+  });
+
+  test('a day with no log is 0 of 5', () => {
+    expect(dayCount({}, TODAY)).toEqual({ prayed: 0, total: 5 });
+  });
+
+  test('a day all excused is 0 of 0', () => {
+    expect(dayCount({ [TODAY]: allDay('excused') }, TODAY)).toEqual({ prayed: 0, total: 0 });
+  });
+});
+
+describe('Home: the next prayer to log', () => {
+  test('the first one with nothing logged', () => {
+    expect(nextUnlogged(day({ fajr: 'masjid', dhuhr: 'on_time', asr: 'late' }))).toBe('maghrib');
+  });
+  test('a missed prayer is logged, so it is skipped', () => {
+    expect(nextUnlogged(day({ fajr: 'missed' }))).toBe('dhuhr');
+  });
+  test('no log yet means Fajr', () => {
+    expect(nextUnlogged(undefined)).toBe('fajr');
+  });
+  test('all five logged means none', () => {
+    expect(nextUnlogged(allDay('on_time'))).toBeNull();
   });
 });

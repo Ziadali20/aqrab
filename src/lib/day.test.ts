@@ -8,6 +8,7 @@ import {
   isFuture,
   keyToDate,
   lastNDays,
+  stripDays,
   weekStartSat,
 } from './day';
 
@@ -73,16 +74,11 @@ describe('addDays and daysBetween', () => {
   });
 });
 
-describe('R4: the 7-day edit window', () => {
+describe('R4 (changed 22 Dec 2026): any past day can be logged', () => {
   const today = '2026-11-30';
 
-  test('today and the 6 days before it are editable', () => {
-    for (let i = 0; i < 7; i++) expect(isEditable(addDays(today, -i), today)).toBe(true);
-  });
-
-  test('7 days ago and older are read only', () => {
-    expect(isEditable(addDays(today, -7), today)).toBe(false);
-    expect(isEditable(addDays(today, -40), today)).toBe(false);
+  test('today and every day before it are editable, however old', () => {
+    for (const i of [0, 1, 6, 7, 8, 40, 400]) expect(isEditable(addDays(today, -i), today)).toBe(true);
   });
 
   test('a future day is never editable', () => {
@@ -91,9 +87,9 @@ describe('R4: the 7-day edit window', () => {
     expect(isFuture(today, today)).toBe(false);
   });
 
-  test('the window works across a month end', () => {
-    expect(isEditable('2026-11-25', '2026-12-01')).toBe(true);
-    expect(isEditable('2026-11-24', '2026-12-01')).toBe(false);
+  test('across a month and a year end', () => {
+    expect(isEditable('2026-11-24', '2026-12-01')).toBe(true);
+    expect(isEditable('2027-01-01', '2026-12-31')).toBe(false);
   });
 });
 
@@ -128,5 +124,15 @@ describe('R7: the week is Saturday to Friday', () => {
 
   test('a week across a month end', () => {
     expect(currentWeekDays('2027-01-01')[0]).toBe('2026-12-26');
+  });
+});
+
+describe('the day strip on Home', () => {
+  test('4 days back, today, then 2 ahead — 7 in all, oldest first', () => {
+    const k = stripDays('2026-12-14');
+    expect(k).toEqual(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']);
+  });
+  test('crosses a year end', () => {
+    expect(stripDays('2026-12-31').slice(-3)).toEqual(['2026-12-31', '2027-01-01', '2027-01-02']);
   });
 });
