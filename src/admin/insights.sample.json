@@ -1,0 +1,422 @@
+{
+  "days": 30,
+  "errors": [
+    {
+      "count": 3,
+      "source": "main.js:12",
+      "devices": 2,
+      "last_at": "2026-12-25T18:00:00.000Z",
+      "message": "TypeError: x is undefined"
+    }
+  ],
+  "funnel": {
+    "done": 4,
+    "step1": 6,
+    "step2": 5
+  },
+  "locale": [
+    {
+      "key": "ar-EG",
+      "value": 6
+    },
+    {
+      "key": "unknown",
+      "value": 1
+    }
+  ],
+  "screen": [
+    {
+      "key": "Small phone (<360)",
+      "value": 1
+    },
+    {
+      "key": "Phone (360–399)",
+      "value": 2
+    },
+    {
+      "key": "Large phone (400–479)",
+      "value": 2
+    },
+    {
+      "key": "Tablet or computer (480+)",
+      "value": 1
+    },
+    {
+      "key": "unknown",
+      "value": 1
+    }
+  ],
+  "browser": [
+    {
+      "key": "chrome",
+      "value": 2
+    },
+    {
+      "key": "safari",
+      "value": 2
+    },
+    {
+      "key": "edge",
+      "value": 1
+    },
+    {
+      "key": "samsung",
+      "value": 1
+    },
+    {
+      "key": "unknown",
+      "value": 1
+    }
+  ],
+  "load_ms": {
+    "n": 6,
+    "p90": 1350,
+    "median": 585
+  },
+  "logging": {
+    "undo_status": 3,
+    "undo_sunnah": 3,
+    "sheet_opened": 33,
+    "prayer_logged": 28,
+    "closed_no_pick": 6,
+    "sunnah_toggled": 6
+  },
+  "screens": [
+    {
+      "key": "month",
+      "value": 6
+    },
+    {
+      "key": "today",
+      "value": 4
+    }
+  ],
+  "how_late": [
+    {
+      "key": "Same day",
+      "value": 13
+    },
+    {
+      "key": "1 day later",
+      "value": 5
+    },
+    {
+      "key": "2–6 days later",
+      "value": 4
+    },
+    {
+      "key": "7–29 days later",
+      "value": 3
+    },
+    {
+      "key": "30+ days later",
+      "value": 2
+    }
+  ],
+  "platform": [
+    {
+      "key": "android",
+      "value": 3
+    },
+    {
+      "key": "ios",
+      "value": 2
+    },
+    {
+      "key": "unknown",
+      "value": 1
+    },
+    {
+      "key": "windows",
+      "value": 1
+    }
+  ],
+  "test_log": {
+    "cells": [
+      {
+        "value": 1,
+        "prayer": "asr",
+        "status": "late"
+      },
+      {
+        "value": 1,
+        "prayer": "asr",
+        "status": "not_logged"
+      },
+      {
+        "value": 1,
+        "prayer": "asr",
+        "status": "on_time"
+      },
+      {
+        "value": 1,
+        "prayer": "dhuhr",
+        "status": "jamaah"
+      },
+      {
+        "value": 1,
+        "prayer": "dhuhr",
+        "status": "on_time"
+      },
+      {
+        "value": 1,
+        "prayer": "fajr",
+        "status": "masjid"
+      },
+      {
+        "value": 1,
+        "prayer": "fajr",
+        "status": "on_time"
+      },
+      {
+        "value": 1,
+        "prayer": "isha",
+        "status": "not_logged"
+      },
+      {
+        "value": 1,
+        "prayer": "isha",
+        "status": "on_time"
+      },
+      {
+        "value": 1,
+        "prayer": "maghrib",
+        "status": "missed"
+      },
+      {
+        "value": 1,
+        "prayer": "maghrib",
+        "status": "on_time"
+      }
+    ],
+    "sunnah": [
+      {
+        "key": "asr",
+        "value": 0
+      },
+      {
+        "key": "dhuhr",
+        "value": 0
+      },
+      {
+        "key": "fajr",
+        "value": 1
+      },
+      {
+        "key": "isha",
+        "value": 0
+      },
+      {
+        "key": "maghrib",
+        "value": 0
+      }
+    ],
+    "devices": 2,
+    "per_day": [
+      {
+        "date": "2026-12-24",
+        "value": 1,
+        "status": "jamaah"
+      },
+      {
+        "date": "2026-12-24",
+        "value": 1,
+        "status": "late"
+      },
+      {
+        "date": "2026-12-24",
+        "value": 1,
+        "status": "masjid"
+      },
+      {
+        "date": "2026-12-24",
+        "value": 1,
+        "status": "missed"
+      },
+      {
+        "date": "2026-12-24",
+        "value": 1,
+        "status": "not_logged"
+      },
+      {
+        "date": "2026-12-25",
+        "value": 1,
+        "status": "not_logged"
+      },
+      {
+        "date": "2026-12-25",
+        "value": 5,
+        "status": "on_time"
+      }
+    ],
+    "by_device": [
+      {
+        "days": 2,
+        "device": "dev-0",
+        "prayed": 8,
+        "sunnah": 1,
+        "counted": 10,
+        "last_day": "2026-12-25"
+      },
+      {
+        "days": 1,
+        "device": "junk",
+        "prayed": 0,
+        "sunnah": 0,
+        "counted": 1,
+        "last_day": "2026-12-25"
+      }
+    ]
+  },
+  "timezone": [
+    {
+      "key": "Africa/Cairo",
+      "value": 3
+    },
+    {
+      "key": "Asia/Dubai",
+      "value": 1
+    },
+    {
+      "key": "Asia/Riyadh",
+      "value": 1
+    },
+    {
+      "key": "Europe/London",
+      "value": 1
+    },
+    {
+      "key": "unknown",
+      "value": 1
+    }
+  ],
+  "installed": [
+    {
+      "key": "Browser tab",
+      "value": 3
+    },
+    {
+      "key": "Home screen",
+      "value": 3
+    },
+    {
+      "key": "unknown",
+      "value": 1
+    }
+  ],
+  "log_hours": [
+    {
+      "key": 0,
+      "value": 0
+    },
+    {
+      "key": 1,
+      "value": 0
+    },
+    {
+      "key": 2,
+      "value": 0
+    },
+    {
+      "key": 3,
+      "value": 0
+    },
+    {
+      "key": 4,
+      "value": 0
+    },
+    {
+      "key": 5,
+      "value": 0
+    },
+    {
+      "key": 6,
+      "value": 0
+    },
+    {
+      "key": 7,
+      "value": 0
+    },
+    {
+      "key": 8,
+      "value": 0
+    },
+    {
+      "key": 9,
+      "value": 0
+    },
+    {
+      "key": 10,
+      "value": 1
+    },
+    {
+      "key": 11,
+      "value": 0
+    },
+    {
+      "key": 12,
+      "value": 0
+    },
+    {
+      "key": 13,
+      "value": 0
+    },
+    {
+      "key": 14,
+      "value": 0
+    },
+    {
+      "key": 15,
+      "value": 0
+    },
+    {
+      "key": 16,
+      "value": 0
+    },
+    {
+      "key": 17,
+      "value": 0
+    },
+    {
+      "key": 18,
+      "value": 5
+    },
+    {
+      "key": 19,
+      "value": 0
+    },
+    {
+      "key": 20,
+      "value": 13
+    },
+    {
+      "key": 21,
+      "value": 3
+    },
+    {
+      "key": 22,
+      "value": 6
+    },
+    {
+      "key": 23,
+      "value": 0
+    }
+  ],
+  "returning": 2,
+  "navigation": {
+    "gender": 0,
+    "language": 0,
+    "month_day": 6,
+    "strip_day": 0,
+    "month_next": 0,
+    "month_prev": 6,
+    "month_opened": 6
+  },
+  "per_device": {
+    "logs": 3.5,
+    "opens": 0.9
+  },
+  "devices_seen": 8,
+  "avg_days_seen": 1.3,
+  "context_devices": 7
+}
