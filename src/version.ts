@@ -1,2 +1,2 @@
-// Shown in Settings and sent with usage counts. Keep in step with package.json.
+// Sent with usage counts, shown only in the admin panel. Keep in step with package.json.
 export const APP_VERSION = '0.3.0';

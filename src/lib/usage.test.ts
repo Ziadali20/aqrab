@@ -3,7 +3,8 @@ import { emptyDay, PRAYERS } from '../types';
 import { addDays } from './day';
 import { memoryKV } from './memoryKV';
 import { emptyData } from './storage';
-import { createUsage, dailyRows, DEVICE_KEY, prayerRateRows, QUEUE_KEY, QUEUE_MAX, type Payload, type UsageEnv } from './usage';
+import type { UsageContext } from './context';
+import { cleanProps, createUsage, dailyRows, fullLog, FULL_LOG_DAYS, DEVICE_KEY, prayerRateRows, QUEUE_KEY, QUEUE_MAX, type Payload, type UsageEnv } from './usage';
 
 const TODAY = '2026-11-30';
 const NOW = new Date(2026, 10, 30, 12, 0);
@@ -143,5 +144,142 @@ describe('rows', () => {
 
   test('prayerRateRows uses fixed ids, not translated names', () => {
     expect(prayerRateRows({}, TODAY).map((r) => r.prayer)).toEqual([...PRAYERS]);
+  });
+});
+
+test('At Masjid counts as prayed in the daily row', () => {
+  const log = emptyDay();
+  log.fajr.status = 'masjid';
+  log.dhuhr.status = 'missed';
+  const [row] = dailyRows({ [TODAY]: log }, 1, TODAY);
+  expect(row).toMatchObject({ prayed: 1, missed: 1, prayers_logged: 2 });
+});
+
+describe('more data (25 Dec 2026): event details and device context', () => {
+  const endpoint = 'https://example.test/rest/v1/aqrab_pings';
+  const CTX: UsageContext = {
+    platform: 'android', browser: 'chrome', installed: true, screen_w: 390, screen_h: 870, dpr: 2.6,
+    timezone: 'Africa/Cairo', locale: 'ar-EG', load_ms: 400,
+  };
+
+  test('an event keeps its small details', async () => {
+    const { usage } = setup();
+    await usage.track('screen_viewed', sampleData(), { view: 'month' });
+    expect(usage.readQueue()[0]).toMatchObject({ name: 'screen_viewed', props: { view: 'month' } });
+  });
+
+  test('details are capped: 6 keys, 200 characters', () => {
+    const long = 'x'.repeat(500);
+    const p = cleanProps({ a: long, b: 1, c: 2, d: 3, e: 4, f: 5, g: 6 })!;
+    expect(Object.keys(p)).toHaveLength(6);
+    expect((p.a as string).length).toBe(200);
+    expect(cleanProps({})).toBeUndefined();
+  });
+
+  test('the device context goes with each send', async () => {
+    const { fetch, usage } = setup({ endpoint, context: () => CTX });
+    await usage.track('app_opened', sampleData());
+    const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string) as Payload;
+    expect(body.context).toEqual(CTX);
+  });
+
+  test('before the context column exists, it sends without it, and keeps doing so', async () => {
+    const replies = [
+      new Response('{"code":"PGRST204","message":"Could not find the \'context\' column of \'aqrab_pings\'"}', { status: 400 }),
+      new Response(null, { status: 201 }),
+      new Response(null, { status: 201 }),
+    ];
+    const fetch = vi.fn(async () => replies.shift()!);
+    const { usage } = setup({ endpoint, context: () => CTX, fetch: fetch as unknown as typeof globalThis.fetch });
+    await usage.track('app_opened', sampleData());
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const bodies = fetch.mock.calls.map((c) => JSON.parse(((c as unknown as [string, RequestInit])[1]).body as string) as Payload);
+    expect(bodies[0]!.context).toEqual(CTX);
+    expect(bodies[1]!.context).toBeUndefined();
+    expect(usage.readQueue()).toEqual([]); // nothing lost
+    await usage.track('prayer_logged', sampleData());
+    const third = JSON.parse(((fetch.mock.calls[2] as unknown as [string, RequestInit])[1]).body as string) as Payload;
+    expect(third.context).toBeUndefined(); // no second failed try
+  });
+
+  test('another 400 is not retried, and the events stay queued', async () => {
+    const fetch = vi.fn(async () => new Response('{"message":"bad"}', { status: 400 }));
+    const { usage } = setup({ endpoint, context: () => CTX, fetch: fetch as unknown as typeof globalThis.fetch });
+    await usage.track('app_opened', sampleData());
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(usage.readQueue()).toHaveLength(1);
+  });
+
+  test('still never sends which prayer had which status on which day', async () => {
+    const { fetch, usage } = setup({ endpoint, context: () => CTX });
+    await usage.track('prayer_logged', sampleData(), { days_back: 0 });
+    const raw = (fetch.mock.calls[0] as unknown as [string, RequestInit])[1].body as string;
+    for (const p of PRAYERS) expect(raw).not.toMatch(new RegExp(`"${p}"\\s*:\\s*\\{`));
+    expect(raw).not.toContain('"status"');
+    // no status as a value anywhere ("missed" as a daily count's name is fine)
+    expect(raw).not.toMatch(/:\s*"(late|missed|masjid|jamaah|on_time|excused)"/);
+  });
+});
+
+describe('the full log — testing only (25 Dec 2026)', () => {
+  const endpoint = 'https://example.test/rest/v1/aqrab_pings';
+  const bodyOf = (f: ReturnType<typeof vi.fn>, i = 0) =>
+    JSON.parse(((f.mock.calls[i] as unknown as [string, RequestInit])[1]).body as string) as Payload;
+
+  test('not sent unless the test switch says so', async () => {
+    for (const sendFullLog of [undefined, () => false]) {
+      const { fetch, usage } = setup({ endpoint, sendFullLog });
+      await usage.track('prayer_logged', sampleData());
+      expect(bodyOf(fetch).log).toBeUndefined();
+    }
+  });
+
+  test('with the switch: each day\'s five prayers, status and Sunnah', async () => {
+    const { fetch, usage } = setup({ endpoint, sendFullLog: () => true });
+    await usage.track('prayer_logged', sampleData());
+    const log = bodyOf(fetch).log!;
+    expect(Object.keys(log)).toEqual([TODAY]);
+    expect(log[TODAY]!.fajr).toEqual({ status: 'late', sunnah: false });
+    expect(log[TODAY]!.asr.status).toBe('excused');
+  });
+
+  test('only the last 30 days, days with nothing saved left out', () => {
+    const d = sampleData();
+    d.days[addDays(TODAY, -40)] = emptyDay();
+    d.days[addDays(TODAY, -29)] = emptyDay();
+    const log = fullLog(d.days, TODAY);
+    expect(FULL_LOG_DAYS).toBe(30);
+    expect(Object.keys(log).sort()).toEqual([addDays(TODAY, -29), TODAY]);
+  });
+
+  test('before the log column exists, it sends without it', async () => {
+    const replies = [
+      new Response('{"code":"PGRST204","message":"Could not find the \'log\' column of \'aqrab_pings\'"}', { status: 400 }),
+      new Response(null, { status: 201 }),
+    ];
+    const fetch = vi.fn(async () => replies.shift()!);
+    const { usage } = setup({ endpoint, sendFullLog: () => true, fetch: fetch as unknown as typeof globalThis.fetch });
+    await usage.track('prayer_logged', sampleData());
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(bodyOf(fetch, 0).log).toBeDefined();
+    expect(bodyOf(fetch, 1).log).toBeUndefined();
+    expect(usage.readQueue()).toEqual([]);
+  });
+
+  test('both columns missing: drops both and still sends', async () => {
+    const replies = [
+      new Response('{"message":"Could not find the \'context\' column of \'aqrab_pings\'"}', { status: 400 }),
+      new Response('{"message":"Could not find the \'log\' column of \'aqrab_pings\'"}', { status: 400 }),
+      new Response(null, { status: 201 }),
+    ];
+    const fetch = vi.fn(async () => replies.shift()!);
+    const ctx = () => ({ platform: 'ios', browser: 'safari', installed: false, screen_w: 390, screen_h: 840, dpr: 3, timezone: 'Africa/Cairo', locale: 'ar', load_ms: 1 }) as const;
+    const { usage } = setup({ endpoint, context: ctx, sendFullLog: () => true, fetch: fetch as unknown as typeof globalThis.fetch });
+    await usage.track('app_opened', sampleData());
+    expect(fetch).toHaveBeenCalledTimes(3);
+    const last = bodyOf(fetch, 2);
+    expect(last.context).toBeUndefined();
+    expect(last.log).toBeUndefined();
+    expect(usage.readQueue()).toEqual([]);
   });
 });
