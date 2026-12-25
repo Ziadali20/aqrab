@@ -246,12 +246,16 @@ export function createUsage(env: UsageEnv) {
   }
 
   // Sends the queue. Removes only what was sent, so events added while the
-  // request was out are not lost.
+  // request was out are not lost: they go right after it, with the newest data,
+  // so a fast last tap does not wait for the next time the app is opened.
+  let latest: SavedData | null = null;
   async function flush(data: SavedData): Promise<void> {
+    latest = data;
     if (!env.endpoint || sending || !env.online()) return;
     const sent = readQueue();
     if (!sent.length) return;
     sending = true;
+    let more = false;
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
       if (env.apiKey) {
@@ -279,12 +283,19 @@ export function createUsage(env: UsageEnv) {
         if (log) logRefused = true;
         res = await post();
       }
-      if (res.ok) writeQueue(readQueue().slice(sent.length));
+      if (res.ok) {
+        const rest = readQueue().slice(sent.length);
+        writeQueue(rest);
+        // If the phone could not save the shorter queue, stop: going on would
+        // send the same events again and again.
+        more = rest.length > 0 && readQueue().length === rest.length;
+      }
     } catch {
       /* offline or server down: keep the queue for next time */
     } finally {
       sending = false;
     }
+    if (more) return flush(latest);
   }
 
   function track(name: UsageEventName, data: SavedData, props?: EventProps): Promise<void> {
