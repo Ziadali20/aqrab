@@ -1,46 +1,86 @@
-// Home. Logs today only; past days are fixed from the Week tab.
-// R3 (prayed today), R12 (consistency and on time), R13 (weakest prayer).
+// Home. Pick a day on the strip; that day's ring and prayers sit right under it.
+// R3 (x of 5), R4 (fix the last 7 days), R12 (consistency, on time), R13 (weakest).
 
 import { useTranslation } from 'react-i18next';
-import { pct } from '../components/colors';
+import { DayStrip } from '../components/DayStrip';
 import { PrayerList } from '../components/PrayerRow';
-import { dateLocale } from '../i18n';
-import { prayedCount, tally, weakest, WINDOW } from '../lib/consistency';
-import { keyToDate, lastNDays } from '../lib/day';
+import { Ring } from '../components/Ring';
+import { dateLocale, fmtNum, fmtPct } from '../i18n';
+import { dayCount, nextUnlogged, tally, weakest, WINDOW } from '../lib/consistency';
+import { hijriDate } from '../lib/hijri';
+import { isEditable, keyToDate, lastNDays } from '../lib/day';
 import { useAppStore } from '../store/useAppStore';
 
 export function Today() {
   const { t } = useTranslation();
   const today = useAppStore((s) => s.today);
+  const day = useAppStore((s) => s.selectedDay);
   const days = useAppStore((s) => s.data.days);
   const lang = useAppStore((s) => s.data.language);
 
-  const r = tally(days, lastNDays(WINDOW, today));
+  const loc = dateLocale(lang);
+  const todayDate = keyToDate(today);
+  const c = dayCount(days, day);
+  const next = day === today ? nextUnlogged(days[day]) : null;
+  const r = tally(days, lastNDays(WINDOW, today), undefined, today);
   const w = weakest(days, today);
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div>
-        <h1 className="mb-0.5 text-[21px] font-semibold">{t('nav.today')}</h1>
-        <div className="text-muted">{keyToDate(today).toLocaleDateString(dateLocale(lang), { dateStyle: 'full' })}</div>
-        <div className="text-muted">{t('ofFive', { a: prayedCount(days, today), b: 5 })}</div>
+    <div className="flex flex-col">
+      <header className="flex items-start justify-between">
+        <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.4px]">{lang === 'ar' ? 'أقرب' : 'Aqrab'}</h1>
+        <div className="flex flex-col items-end gap-0.5">
+          <span className="text-[13px]">{todayDate.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <span className="text-[12px] font-light text-muted">{hijriDate(todayDate, lang)}</span>
+        </div>
+      </header>
+
+      <div className="mt-4">
+        <DayStrip />
       </div>
 
-      <div className="rounded-[18px] bg-card p-4">
-        <div className="text-[40px] leading-tight font-semibold">{pct(r.rate)}</div>
-        <div className="text-[13px] text-muted">{t('consistency')}</div>
-        <div className="mt-1 text-[12.5px] text-faint">
-          {r.onTimeRate === null ? '—' : t('onTime', { x: Math.round(r.onTimeRate * 100) })}
+      {/* The picked day: the ring is the glance, the rows are the detail. */}
+      <section className="surface mt-3.5 overflow-hidden" aria-label={keyToDate(day).toLocaleDateString(loc, { dateStyle: 'full' })}>
+        <div className="flex items-center gap-[18px] px-5 py-4">
+          <Ring log={days[day]} size={104} thickness={14} gap={4} track="var(--color-line)" />
+          <div className="flex flex-col gap-[3px]">
+            <span className="text-[12.5px] font-light text-muted">
+              {day === today ? t('todayLbl') : keyToDate(day).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </span>
+            <span className="text-[30px] leading-[1.15] font-medium tracking-[-0.8px]">
+              {c.total === 0 ? t('allExcused') : t('ofDay', { a: fmtNum(c.prayed, lang), b: fmtNum(c.total, lang) })}
+            </span>
+            <span className="text-[12.5px] font-light text-muted">
+              {!isEditable(day, today) ? t('readOnly') : next ? t('nextPrayer', { p: t(`prayers.${next}`) }) : ' '}
+            </span>
+          </div>
         </div>
-      </div>
+        <PrayerList day={day} />
+      </section>
 
-      {w && (
-        <div className="rounded-[14px] bg-white/4 px-3 py-2.5 text-[13.5px] text-muted">
-          {t('weak', { p: t(`prayers.${w.prayer}`), d: w.done, t: w.total, g: w.target })}
+      {/* The last 30 days, apart from the picked day. */}
+      <section className="surface mt-3.5 px-5 py-4">
+        <div className="flex gap-7">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[24px] leading-[1.1] font-medium tracking-[-0.6px]">{fmtPct(r.rate, lang)}</span>
+            <span className="text-[12px] font-light text-muted">{t('consistency')}</span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-[24px] leading-[1.1] font-medium tracking-[-0.6px]">{fmtPct(r.onTimeRate, lang)}</span>
+            <span className="text-[12px] font-light text-muted">{t('onTimeLbl')}</span>
+          </div>
         </div>
-      )}
-
-      <PrayerList day={today} />
+        {w && (
+          <p className="mt-3 text-[13px] leading-[1.75] font-light text-ink2">
+            {t('weak', {
+              p: t(`prayers.${w.prayer}`),
+              d: fmtNum(w.done, lang),
+              t: fmtNum(w.total, lang),
+              g: fmtNum(w.target, lang),
+            })}
+          </p>
+        )}
+      </section>
     </div>
   );
 }

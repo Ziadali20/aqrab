@@ -12,7 +12,7 @@ import { dailyRows, prayerRateRows, statusMix } from '../lib/usage';
 import { useAppStore } from '../store/useAppStore';
 import { PRAYERS } from '../types';
 
-const STATUS_LABEL = { jamaah: 'In Jamaah', on_time: 'On time', late: 'Late', missed: 'Missed', excused: 'Excused' };
+const STATUS_LABEL = { masjid: 'At Masjid', jamaah: 'In Jamaah', on_time: 'On time', late: 'Late', missed: 'Missed', excused: 'Excused' };
 const PRAYER_LABEL = { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha' };
 
 export function Admin() {
@@ -23,7 +23,7 @@ export function Admin() {
   const { go, eventCounts } = useAppStore.getState();
 
   const days = data.days;
-  const r = tally(days, lastNDays(WINDOW, today));
+  const r = tally(days, lastNDays(WINDOW, today), undefined, today);
   const logged = Object.keys(days).filter((k) => hasAnyStatus(days[k])).sort();
   let logs = 0;
   let sunnahs = 0;
@@ -100,7 +100,7 @@ export function Admin() {
         <Line k="Sending to a server" v={sends ? 'yes' : 'no'} />
       </Card>
 
-      <div className="rounded-[14px] bg-white/4 px-3 py-2.5 text-[13.5px] text-muted">
+      <div className="rounded-[14px] bg-card2 px-3 py-2.5 text-[13.5px] text-muted">
         This is one device, read straight from this browser. Seeing every user at once needs a server. Everything here
         is the same data the app would send.
       </div>

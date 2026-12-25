@@ -1,4 +1,4 @@
-// Language (R8) and gender (R14). Tap the version 5 times for the test tools.
+// Language (R8) and gender (R14). The test tools exist only in `npm run dev`.
 import type { ReactNode } from 'react';
 
 import { useTranslation } from 'react-i18next';
@@ -7,18 +7,18 @@ import { downloadJSON } from '../lib/download';
 import { dailyRows, prayerRateRows, statusMix } from '../lib/usage';
 import { useAppStore } from '../store/useAppStore';
 import type { Gender, Language } from '../types';
-import { APP_VERSION } from '../version';
 
 export function Settings() {
   const { t } = useTranslation();
   const data = useAppStore((s) => s.data);
   const today = useAppStore((s) => s.today);
   const showTest = useAppStore((s) => s.showTestTools);
+  const testLog = useAppStore((s) => s.testFullLog);
   const a = useAppStore.getState();
 
   return (
     <div className="flex flex-col gap-3.5">
-      <h1 className="text-[21px] font-semibold">{t('nav.settings')}</h1>
+      <h1 className="text-[24px] leading-tight font-semibold tracking-[-0.4px]">{t('nav.settings')}</h1>
 
       <div>
         <h2 className="mb-2 text-[13px] font-medium text-muted">{t('language')}</h2>
@@ -44,12 +44,8 @@ export function Settings() {
         />
       </div>
 
-      <button type="button" onClick={a.tapVersion} className="py-1 text-start text-[12.5px] text-faint">
-        {t('version')} {APP_VERSION}
-      </button>
-
-      {showTest && (
-        <div className="flex flex-col gap-2 rounded-[14px] border border-dashed border-white/18 p-3">
+      {import.meta.env.DEV && showTest && (
+        <div className="flex flex-col gap-2 rounded-[18px] border border-dashed border-ink/20 p-3">
           <div className="text-[12.5px] text-faint">{t('testTitle')}</div>
           <TestButton onClick={a.loadSample}>{t('loadSample')}</TestButton>
           <TestButton onClick={a.wipeLog}>{t('clearAll')}</TestButton>
@@ -59,6 +55,16 @@ export function Settings() {
           <TestButton onClick={() => downloadJSON('mix.json', statusMix(data.days))}>export mix.json</TestButton>
           <TestButton onClick={() => downloadJSON('events.json', a.eventQueue())}>export events.json</TestButton>
           <TestButton onClick={() => a.go('admin')}>open admin</TestButton>
+          {/* On after onboarding or Welcome. */}
+          <label className="surface flex w-full items-center gap-3 !rounded-[14px] p-[11px] text-start text-[13px]">
+            <input
+              type="checkbox"
+              checked={testLog}
+              onChange={(e) => a.setTestFullLog(e.target.checked)}
+              className="size-4 flex-none accent-[var(--color-accent)]"
+            />
+            send my prayer log
+          </label>
         </div>
       )}
     </div>
@@ -67,7 +73,7 @@ export function Settings() {
 
 function TestButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="w-full rounded-[11px] bg-card p-[11px] text-[13px]">
+    <button type="button" onClick={onClick} className="surface w-full !rounded-[14px] p-[11px] text-[13px]">
       {children}
     </button>
   );
