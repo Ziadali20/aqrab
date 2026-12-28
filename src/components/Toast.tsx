@@ -1,5 +1,5 @@
-// A bar with Undo, only when a logged status was changed or removed: then the
-// old one is gone, and a wrong tap needs a way back (28 Dec 2026). For a new
+// A bar with Undo, only when a logged status was changed or removed, or a
+// Sunnah was removed: then the old one is gone, and a wrong tap needs a way back (28 Dec 2026). For a new
 // prayer or Sunnah the row itself is the feedback, so nothing covers the
 // screen; screen readers still hear what was saved through the live region.
 
@@ -61,9 +61,9 @@ function Bar({ toast }: { toast: T }) {
   const lang = useAppStore((s) => s.data.language);
   const undo = useAppStore((s) => s.undo);
   const p = t(`prayers.${toast.prayer}`);
-  const st = toast.entry.status;
+  const st = toast.kind === 'status' ? toast.entry.status : null;
 
-  const text = st ? t('toastChanged', { p, s: t(`st.${st}`) }) : t('toastRemoved', { p });
+  const text = st ? t('toastChanged', { p, s: t(`st.${st}`) }) : said(toast, t);
   const when =
     toast.day === today ? null : keyToDate(toast.day).toLocaleDateString(dateLocale(lang), { weekday: 'long', day: 'numeric', month: 'long' });
 

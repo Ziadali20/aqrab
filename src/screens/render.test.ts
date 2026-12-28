@@ -117,6 +117,14 @@ for (const lang of ['ar', 'en'] as const) {
       expect(bar('late')).toContain(lang === 'ar' ? 'تراجع' : 'Undo');
     });
 
+    test('the bar for a removed Sunnah names the Sunnah, not the prayer status', () => {
+      const toast = { id: 1, kind: 'sunnah' as const, day: TODAY, prayer: 'fajr' as const, entry: { status: 'late' as const, sunnah: false }, prev: { status: 'late' as const, sunnah: true } };
+      const html = render('today', lang, { tap: toast, toast });
+      const bar = text(html.slice(html.indexOf('role="status"')));
+      expect(bar).toContain(lang === 'ar' ? 'أُزيلت سنة الفجر' : 'Fajr Sunnah removed');
+      expect(bar).toContain(lang === 'ar' ? 'تراجع' : 'Undo');
+    });
+
     test('a new prayer has no bar, only words for screen readers', () => {
       const tap = { id: 1, kind: 'status' as const, day: TODAY, prayer: 'fajr' as const, entry: { status: 'masjid' as const, sunnah: false }, prev: { status: null, sunnah: false } };
       const html = render('today', lang, { tap });
