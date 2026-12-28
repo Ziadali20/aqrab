@@ -106,15 +106,54 @@ describe('with an endpoint', () => {
     expect(usage.readQueue()).toHaveLength(1);
   });
 
-  test('an event added while a send is out is not lost', async () => {
-    let release!: () => void;
-    const slow = (() => new Promise<Response>((r) => { release = () => r(new Response(null, { status: 201 })); })) as typeof fetch;
-    const { usage } = setup({ endpoint, fetch: slow });
-    const first = usage.track('app_opened', sampleData());
-    await usage.track('prayer_logged', sampleData()); // queued while the first send is out
-    release();
-    await first;
-    expect(usage.readQueue().map((e) => e.name)).toEqual(['prayer_logged']);
+  // A server that answers only when told to.
+  function slowServer(over: Partial<UsageEnv> = {}) {
+    const bodies: Payload[] = [];
+    const waiting: ((status: number) => void)[] = [];
+    const fetch = ((_: unknown, init: RequestInit) => {
+      bodies.push(JSON.parse(init.body as string) as Payload);
+      return new Promise<Response>((r) => waiting.push((status) => r(new Response(null, { status }))));
+    }) as typeof globalThis.fetch;
+    const answer = async (status: number) => {
+      waiting.shift()!(status);
+      await new Promise((r) => setTimeout(r)); // let the next send start
+    };
+    return { bodies, answer, usage: setup({ endpoint, fetch, ...over }).usage };
+  }
+
+  test('a prayer logged while a send is out goes right after it, with the newest data', async () => {
+    const { usage, bodies, answer } = slowServer();
+    void usage.track('sheet_opened', { ...sampleData(), days: {} });
+    void usage.track('prayer_logged', sampleData()); // a fast tap: the first send is still out
+    expect(bodies).toHaveLength(1);
+    await answer(201);
+    expect(bodies.map((x) => x.events.map((e) => e.name))).toEqual([['sheet_opened'], ['prayer_logged']]);
+    expect(bodies.map((x) => x.daily.some((d) => d.active_devices === 1))).toEqual([false, true]);
+    await answer(201);
+    expect(usage.readQueue()).toEqual([]);
+    expect(bodies).toHaveLength(2); // and it stops there
+  });
+
+  test('a phone that stops saving never sends the same events again and again', async () => {
+    const kv = memoryKV();
+    const real = kv.setItem.bind(kv);
+    let full = false;
+    kv.setItem = (k: string, v: string) => { if (full) throw new Error('storage full'); real(k, v); };
+    const { bodies, answer, usage } = slowServer({ kv });
+    void usage.track('sheet_opened', sampleData());
+    void usage.track('prayer_logged', sampleData());
+    full = true;
+    await answer(201);
+    expect(bodies).toHaveLength(1);
+  });
+
+  test('if that send fails, both events wait and it does not try again and again', async () => {
+    const { usage, bodies, answer } = slowServer();
+    void usage.track('sheet_opened', sampleData());
+    void usage.track('prayer_logged', sampleData());
+    await answer(500);
+    expect(bodies).toHaveLength(1);
+    expect(usage.readQueue().map((e) => e.name)).toEqual(['sheet_opened', 'prayer_logged']);
   });
 
   test('the payload never says which prayer had which status on which day', async () => {
