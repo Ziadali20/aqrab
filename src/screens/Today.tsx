@@ -8,7 +8,7 @@ import { Ring } from '../components/Ring';
 import { dateLocale, fmtNum, fmtPct } from '../i18n';
 import { dayCount, nextUnlogged, tally, weakest, WINDOW } from '../lib/consistency';
 import { hijriDate } from '../lib/hijri';
-import { isEditable, keyToDate, lastNDays } from '../lib/day';
+import { keyToDate, lastNDays } from '../lib/day';
 import { useAppStore } from '../store/useAppStore';
 
 export function Today() {
@@ -17,6 +17,7 @@ export function Today() {
   const day = useAppStore((s) => s.selectedDay);
   const days = useAppStore((s) => s.data.days);
   const lang = useAppStore((s) => s.data.language);
+  const pickDay = useAppStore((s) => s.pickDay);
 
   const loc = dateLocale(lang);
   const todayDate = keyToDate(today);
@@ -41,18 +42,22 @@ export function Today() {
 
       {/* The picked day: the ring is the glance, the rows are the detail. */}
       <section className="surface mt-3.5 overflow-hidden" aria-label={keyToDate(day).toLocaleDateString(loc, { dateStyle: 'full' })}>
-        <div className="flex items-center gap-[18px] px-5 py-4">
-          <Ring log={days[day]} size={104} thickness={14} gap={4} track="var(--color-line)" />
-          <div className="flex flex-col gap-[3px]">
-            <span className="text-[12.5px] font-light text-muted">
+        <div className="flex items-center gap-3.5 px-5 py-3.5">
+          <Ring log={days[day]} size={64} thickness={14} gap={4} track="var(--color-line)" />
+          <div className="flex flex-col items-start gap-[2px]">
+            <span className="text-[12.5px] leading-snug font-light text-muted">
               {day === today ? t('todayLbl') : keyToDate(day).toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' })}
             </span>
-            <span className="text-[30px] leading-[1.15] font-medium tracking-[-0.8px]">
+            <span className="text-[21px] leading-[1.2] font-medium tracking-[-0.4px]">
               {c.total === 0 ? t('allExcused') : t('ofDay', { a: fmtNum(c.prayed, lang), b: fmtNum(c.total, lang) })}
             </span>
-            <span className="text-[12.5px] font-light text-muted">
-              {!isEditable(day, today) ? t('readOnly') : next ? t('nextPrayer', { p: t(`prayers.${next}`) }) : ' '}
-            </span>
+            {day !== today ? (
+              <button type="button" onClick={() => pickDay(today)} className="-my-1 py-1 text-[12.5px] leading-snug font-medium text-accent">
+                {t('backToToday')}
+              </button>
+            ) : (
+              next && <span className="text-[12.5px] leading-snug font-light text-muted">{t('nextPrayer', { p: t(`prayers.${next}`) })}</span>
+            )}
           </div>
         </div>
         <PrayerList day={day} />

@@ -25,7 +25,6 @@
   "onTime": "{{x}}% on time",
   "weak": "{{p}} is your weakest — {{d}} of {{t}} this month. Try for {{g}}.",
   "calHint": "Pick a day to see its prayers.",
-  "readOnly": "Read only",
   "todayLbl": "Today",
   "monthRates": "Each prayer this month",
   "prevMonth": "Previous month",
@@ -55,7 +54,8 @@
   "todayOn": "Today, {{d}}",
   "ofDay": "{{a}} of {{b}}",
   "toastSaved": "{{p}} logged: {{s}}",
-  "toastCleared": "{{p}} cleared",
+  "toastChanged": "{{p}} changed to {{s}}",
+  "toastRemoved": "{{p}} log removed",
   "toastSunnahOn": "{{p}} Sunnah logged",
   "toastSunnahOff": "{{p}} Sunnah removed",
   "undo": "Undo",
@@ -64,5 +64,6 @@
   "testLogNote": "By continuing, you agree to share your prayer log with the Aqrab team to improve this test version. If you do not agree, please close the app.",
   "updateTitle": "Welcome to the new Aqrab",
   "updateKept": "Your prayers are here, just as you saved them.",
-  "continue": "Continue"
+  "continue": "Continue",
+  "backToToday": "Back to today"
 }

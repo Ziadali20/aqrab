@@ -41,7 +41,8 @@ interface AppState {
   month: { y: number; m: number }; // the month shown on the Month tab
   monthDay: DayKey | null; // the day picked in the calendar
   sheet: { day: DayKey; prayer: Prayer } | null; // the status picker
-  toast: Toast | null; // the last thing saved, with Undo
+  tap: Toast | null; // the last thing saved: its row lights up for a moment
+  toast: Toast | null; // the same, only when it replaced or removed a status: the bar with Undo
   showTestTools: boolean; // `npm run dev` only
   testFullLog: boolean; // this phone sends its full prayer log (test version: on once onboarding, with its note, is finished)
   sendsUsage: boolean; // an endpoint is set
@@ -59,6 +60,7 @@ interface AppState {
   toggleSunnah(day: DayKey, prayer: Prayer): void;
   undo(): void; // puts back what the toast's tap changed
   dismissToast(): void;
+  clearTap(): void; // the row has finished lighting up
 
   // navigation
   go(view: View): void;
@@ -159,13 +161,19 @@ export function createAppStore(deps: Deps = defaultDeps()) {
       set({ data });
     }
     let toastSeq = 0;
-    // Saves one prayer's new entry and remembers it for the toast.
+    // Saves one prayer's new entry. The row always answers the tap. The bar with
+    // Undo shows only when a logged status was changed or removed, because only
+    // then is something lost (28 Dec 2026).
     function saveEntry(kind: Toast['kind'], day: DayKey, prayer: Prayer, entry: PrayerEntry): void {
       const { data } = get();
       const log = data.days[day] ?? emptyDay();
       const prev = log[prayer];
       commit({ ...data, days: { ...data.days, [day]: { ...log, [prayer]: entry } } });
-      set({ toast: { id: ++toastSeq, kind, day, prayer, entry, prev } });
+      const tap: Toast = { id: ++toastSeq, kind, day, prayer, entry, prev };
+      const old = get().toast;
+      const same = old?.day === day && old.prayer === prayer;
+      // Logging another prayer leaves an open Undo alone; touching the same one ends it.
+      set({ tap, toast: kind === 'status' && prev.status ? tap : same ? null : old });
     }
     function track(name: UsageEventName, props?: EventProps): void {
       void deps.usage.track(name, get().data, props);
@@ -183,6 +191,7 @@ export function createAppStore(deps: Deps = defaultDeps()) {
       month: { y: n.getFullYear(), m: n.getMonth() },
       monthDay: null,
       sheet: null,
+      tap: null,
       toast: null,
       showTestTools: import.meta.env.DEV,
       testFullLog: readTestLog(deps.kv),
@@ -228,7 +237,7 @@ export function createAppStore(deps: Deps = defaultDeps()) {
         if (status === 'excused' && data.gender !== 'female') return; // R14: women only
         const cur = (data.days[day] ?? emptyDay())[prayer];
         saveEntry('status', day, prayer, { ...cur, status: cur.status === status ? null : status });
-        // One tap and done: the sheet closes; the row and the toast show what was saved.
+        // One tap and done: the sheet closes; the row shows what was saved.
         set({ sheet: null });
         track('prayer_logged', { days_back: back(day) });
       },
@@ -251,21 +260,24 @@ export function createAppStore(deps: Deps = defaultDeps()) {
       dismissToast() {
         set({ toast: null });
       },
+      clearTap() {
+        set({ tap: null });
+      },
 
       go(view) {
         if (view === get().view) return;
-        set({ view, sheet: null, toast: null });
+        set({ view, sheet: null, tap: null, toast: null });
         if (view === 'month') track('month_view_opened');
         if (view !== 'first') track('screen_viewed', { view });
       },
       pickDay(day) {
         if (isFuture(day, get().today)) return;
-        set({ selectedDay: day });
+        set({ selectedDay: day, tap: null });
         track('strip_day_picked', { days_back: back(day) });
         if (day !== get().today) track('backlog_used');
       },
       pickMonthDay(day) {
-        set({ monthDay: day });
+        set({ monthDay: day, tap: null });
         track('month_day_picked', { days_back: back(day) });
       },
       // Back to earlier months, never past the current one (R15).
@@ -335,11 +347,11 @@ export function createAppStore(deps: Deps = defaultDeps()) {
       loadSample() {
         const { data, today: t } = get();
         commit({ ...data, days: { ...data.days, ...sampleDays(t, data.gender) } });
-        set({ toast: null });
+        set({ tap: null, toast: null });
       },
       wipeLog() {
         commit({ ...get().data, days: {} });
-        set({ toast: null });
+        set({ tap: null, toast: null });
       },
     };
   });

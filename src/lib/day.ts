@@ -68,7 +68,7 @@ export function currentWeekDays(today: DayKey = dayKey()): DayKey[] {
 // Home's day strip (25 Dec 2026; it was 30 back and 2 ahead): 7 days in
 // all — the 4 days before today, today, then 2 greyed days ahead, oldest
 // first. Older days are logged from Month.
-export const STRIP_DAYS = 5; // today and the 4 days before it
+export const STRIP_DAYS = 31; // today and the 30 days before it
 export const STRIP_AHEAD = 2;
 
 export function stripDays(today: DayKey = dayKey()): DayKey[] {

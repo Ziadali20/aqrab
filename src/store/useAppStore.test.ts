@@ -170,60 +170,93 @@ describe('logging is one tap', () => {
   });
 });
 
-describe('the toast and Undo (21 Dec 2026)', () => {
-  test('a status tap shows what was saved, and Undo puts the old entry back, saved', () => {
+describe('feedback after a tap: the row always, the bar with Undo only when something is lost', () => {
+  test('a new prayer lights up its row and shows no bar', () => {
+    const { store } = setup();
+    store.getState().setStatus(TODAY, 'fajr', 'on_time');
+    expect(store.getState().tap).toMatchObject({ kind: 'status', day: TODAY, prayer: 'fajr', entry: { status: 'on_time' } });
+    expect(store.getState().toast).toBeNull();
+    store.getState().clearTap();
+    expect(store.getState().tap).toBeNull();
+  });
+
+  test('Sunnah, on or off, lights up and shows no bar', () => {
+    const { store } = setup();
+    for (const sunnah of [true, false]) {
+      store.getState().toggleSunnah(TODAY, 'asr');
+      expect(store.getState().tap).toMatchObject({ kind: 'sunnah', entry: { sunnah } });
+      expect(store.getState().toast).toBeNull();
+    }
+  });
+
+  test('changing a status shows the bar, and Undo puts the old one back, saved', () => {
     const { store, kv } = setup();
     store.getState().setStatus(TODAY, 'fajr', 'late');
     store.getState().setStatus(TODAY, 'fajr', 'masjid');
-    const t = store.getState().toast!;
-    expect(t).toMatchObject({ kind: 'status', day: TODAY, prayer: 'fajr', entry: { status: 'masjid' }, prev: { status: 'late' } });
+    expect(store.getState().toast).toMatchObject({ day: TODAY, prayer: 'fajr', entry: { status: 'masjid' }, prev: { status: 'late' } });
     store.getState().undo();
     expect(store.getState().data.days[TODAY]?.fajr.status).toBe('late');
     expect(store.getState().toast).toBeNull();
     expect(JSON.parse(kv.getItem(DATA_KEY)!).days[TODAY].fajr.status).toBe('late');
   });
 
-  test('a Sunnah tap shows its own toast; Undo leaves the status alone', () => {
+  test('removing a status shows the bar, and Undo brings it back with its Sunnah', () => {
     const { store } = setup();
     store.getState().setStatus(TODAY, 'asr', 'on_time');
     store.getState().toggleSunnah(TODAY, 'asr');
-    expect(store.getState().toast).toMatchObject({ kind: 'sunnah', entry: { sunnah: true }, prev: { sunnah: false } });
+    store.getState().setStatus(TODAY, 'asr', 'on_time'); // the same one again: removed
+    expect(store.getState().toast).toMatchObject({ entry: { status: null }, prev: { status: 'on_time' } });
     store.getState().undo();
-    expect(store.getState().data.days[TODAY]?.asr).toEqual({ status: 'on_time', sunnah: false });
+    expect(store.getState().data.days[TODAY]?.asr).toEqual({ status: 'on_time', sunnah: true });
   });
 
-  test('each tap gets a new id, so the same row can flash again', () => {
+  test('logging another prayer leaves an open Undo alone; touching the same one ends it', () => {
+    const { store } = setup();
+    store.getState().setStatus(TODAY, 'fajr', 'late');
+    store.getState().setStatus(TODAY, 'fajr', 'missed');
+    store.getState().setStatus(TODAY, 'dhuhr', 'on_time');
+    expect(store.getState().toast).toMatchObject({ prayer: 'fajr' });
+    expect(store.getState().tap).toMatchObject({ prayer: 'dhuhr' });
+    store.getState().toggleSunnah(TODAY, 'fajr');
+    expect(store.getState().toast).toBeNull(); // Undo would have dropped this Sunnah
+    store.getState().undo(); // nothing to undo
+    expect(store.getState().data.days[TODAY]?.fajr).toEqual({ status: 'missed', sunnah: true });
+  });
+
+  test('each tap gets a new id, so the same row can light up again', () => {
     const { store } = setup();
     store.getState().toggleSunnah(TODAY, 'isha');
-    const a = store.getState().toast!.id;
+    const a = store.getState().tap!.id;
     store.getState().toggleSunnah(TODAY, 'isha');
-    expect(store.getState().toast!.id).not.toBe(a);
+    expect(store.getState().tap!.id).not.toBe(a);
   });
 
   test('Undo works on an old day too, even after midnight passes', () => {
     const { store, setNow } = setup();
     const old = addDays(TODAY, -20);
+    store.getState().setStatus(old, 'dhuhr', 'late');
     store.getState().setStatus(old, 'dhuhr', 'missed');
     setNow(new Date(2026, 11, 1, 0, 1));
     store.getState().tick();
     store.getState().undo();
-    expect(store.getState().data.days[old]?.dhuhr.status).toBeNull();
+    expect(store.getState().data.days[old]?.dhuhr.status).toBe('late');
   });
 
-  test('a refused tap shows no toast, and leaving the tab clears it', () => {
+  test('a refused tap shows nothing, and leaving the tab clears both', () => {
     const { store } = setup('male');
     store.getState().setStatus(TODAY, 'fajr', 'excused');
-    expect(store.getState().toast).toBeNull();
+    expect(store.getState()).toMatchObject({ tap: null, toast: null });
     store.getState().setStatus(TODAY, 'fajr', 'jamaah');
+    store.getState().setStatus(TODAY, 'fajr', 'late');
     store.getState().go('month');
-    expect(store.getState().toast).toBeNull();
+    expect(store.getState()).toMatchObject({ tap: null, toast: null });
   });
 });
 
 describe('usage events for feature use (25 Dec 2026)', () => {
   const names = (u: ReturnType<typeof setup>['usage']) => u.readQueue().map((e) => [e.name, e.props ?? null]);
 
-  test('open the list and leave it, then log, then undo', () => {
+  test('open the list and leave it, then log, change it, then undo', () => {
     const { store, usage } = setup();
     const s = store.getState();
     s.openSheet(TODAY, 'fajr');
@@ -231,6 +264,7 @@ describe('usage events for feature use (25 Dec 2026)', () => {
     s.openSheet(addDays(TODAY, -2), 'asr');
     s.setStatus(addDays(TODAY, -2), 'asr', 'late');
     s.toggleSunnah(TODAY, 'isha');
+    s.setStatus(addDays(TODAY, -2), 'asr', 'on_time');
     store.getState().undo();
     expect(names(usage)).toEqual([
       ['sheet_opened', { days_back: 0 }],
@@ -238,7 +272,8 @@ describe('usage events for feature use (25 Dec 2026)', () => {
       ['sheet_opened', { days_back: 2 }],
       ['prayer_logged', { days_back: 2 }],
       ['sunnah_toggled', { days_back: 0 }],
-      ['undo_used', { kind: 'sunnah' }],
+      ['prayer_logged', { days_back: 2 }],
+      ['undo_used', { kind: 'status' }],
     ]);
   });
 
