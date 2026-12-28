@@ -128,9 +128,11 @@ describe('R7: the week is Saturday to Friday', () => {
 });
 
 describe('the day strip on Home', () => {
-  test('4 days back, today, then 2 ahead — 7 in all, oldest first', () => {
+  test('30 days back, today, then 2 ahead, oldest first', () => {
     const k = stripDays('2026-12-14');
-    expect(k).toEqual(['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']);
+    expect(k).toHaveLength(33);
+    expect(k[0]).toBe('2026-11-14');
+    expect(k.slice(-4)).toEqual(['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16']);
   });
   test('crosses a year end', () => {
     expect(stripDays('2026-12-31').slice(-3)).toEqual(['2026-12-31', '2027-01-01', '2027-01-02']);

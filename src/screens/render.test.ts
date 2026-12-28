@@ -58,12 +58,12 @@ for (const lang of ['ar', 'en'] as const) {
       expect(t).not.toContain(L.week);
     });
 
-    test('Home: Hijri date, a 7-day strip (4 back, today, 2 locked ahead), x of y, the 30-day rate', () => {
+    test('Home: Hijri date, a strip of 30 days back, today and 2 locked ahead, x of y, the 30-day rate', () => {
       const html = render('today', lang);
       const t = text(html);
       expect(t).toContain(L.year);
-      // 7 strip days + 5 Sunnah toggles have aria-pressed; only the 2 days ahead are locked. No dots.
-      expect((html.match(/<button[^>]*aria-pressed/g) ?? []).length).toBe(7 + 5);
+      // 33 strip days + 5 Sunnah toggles have aria-pressed; only the 2 days ahead are locked. No dots.
+      expect((html.match(/<button[^>]*aria-pressed/g) ?? []).length).toBe(33 + 5);
       expect((html.match(/<button[^>]*disabled=""[^>]*aria-pressed/g) ?? []).length).toBe(2);
       expect(html).not.toContain('#b5760f');
       expect(t).toContain(` ${L.of} `);

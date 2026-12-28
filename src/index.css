@@ -58,6 +58,13 @@ button:disabled {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+/* The older end of the day strip fades out: there is more that way. */
+.strip-fade {
+  mask-image: linear-gradient(to right, transparent, #000 26px);
+}
+[dir="rtl"] .strip-fade {
+  mask-image: linear-gradient(to left, transparent, #000 26px);
+}
 .surface {
   background: var(--color-card);
   border-radius: 26px;
