@@ -25,7 +25,6 @@
   "onTime": "{{x}}% on time",
   "weak": "{{p}} is your weakest — {{d}} of {{t}} this month. Try for {{g}}.",
   "calHint": "Pick a day to see its prayers.",
-  "readOnly": "Read only",
   "todayLbl": "Today",
   "monthRates": "Each prayer this month",
   "prevMonth": "Previous month",
@@ -64,5 +63,6 @@
   "testLogNote": "By continuing, you agree to share your prayer log with the Aqrab team to improve this test version. If you do not agree, please close the app.",
   "updateTitle": "Welcome to the new Aqrab",
   "updateKept": "Your prayers are here, just as you saved them.",
-  "continue": "Continue"
+  "continue": "Continue",
+  "backToToday": "Back to today"
 }
