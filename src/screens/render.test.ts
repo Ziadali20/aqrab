@@ -25,7 +25,7 @@ function render(view: View, lang: Language, extra: Partial<ReturnType<typeof use
   const data = { ...emptyData(), language: lang, gender: 'female' as const, isFirstOpen: false, days: sampleDays(TODAY, 'female') };
   setStore({
     data, today: TODAY, view, selectedDay: TODAY, month: { y: 2026, m: 10 }, monthDay: null,
-    sheet: null, toast: null, showTestTools: false, firstStep: 1, testFullLog: true, ...extra,
+    sheet: null, tap: null, toast: null, showTestTools: false, firstStep: 1, testFullLog: true, ...extra,
   });
   return renderToString(createElement(App));
 }
@@ -106,15 +106,25 @@ for (const lang of ['ar', 'en'] as const) {
       expect(html).not.toContain('role="status"'); // no toast area before the app starts
     });
 
-    test('the toast says what was saved, with Undo', () => {
-      const entry = { status: 'masjid' as const, sunnah: false };
-      const html = render('today', lang, {
-        toast: { id: 1, kind: 'status', day: TODAY, prayer: 'fajr', entry, prev: { status: null, sunnah: false } },
-      });
-      const live = text(html.slice(html.indexOf('role="status"')));
-      expect(live).toContain(L.fajr);
-      expect(live).toContain(L.masjid);
-      expect(live).toContain(lang === 'ar' ? 'تراجع' : 'Undo');
+    test('the bar says what changed or was removed, with Undo', () => {
+      const bar = (status: 'late' | null) => {
+        const toast = { id: 1, kind: 'status' as const, day: TODAY, prayer: 'fajr' as const, entry: { status, sunnah: false }, prev: { status: 'on_time' as const, sunnah: false } };
+        const html = render('today', lang, { tap: toast, toast });
+        return text(html.slice(html.indexOf('role="status"')));
+      };
+      expect(bar('late')).toContain(lang === 'ar' ? 'تغيّر الفجر إلى: متأخرة' : 'Fajr changed to Late');
+      expect(bar(null)).toContain(lang === 'ar' ? 'أُزيل تسجيل الفجر' : 'Fajr log removed');
+      expect(bar('late')).toContain(lang === 'ar' ? 'تراجع' : 'Undo');
+    });
+
+    test('a new prayer has no bar, only words for screen readers', () => {
+      const tap = { id: 1, kind: 'status' as const, day: TODAY, prayer: 'fajr' as const, entry: { status: 'masjid' as const, sunnah: false }, prev: { status: null, sunnah: false } };
+      const html = render('today', lang, { tap });
+      const live = html.slice(html.indexOf('role="status"'));
+      expect(live).toContain('sr-only');
+      expect(text(live)).toContain(L.masjid);
+      expect(text(live)).not.toContain(lang === 'ar' ? 'تراجع' : 'Undo');
+      expect(html).toContain('row-flash'); // the row itself answers
     });
 
     test('the sheet starts with At Masjid and offers Excused to women', () => {

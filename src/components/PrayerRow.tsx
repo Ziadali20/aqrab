@@ -6,7 +6,8 @@
 //   - Sunnah: a small "Sunnah" button on every row, green with a check once
 //     logged. Its own toggle (R2); it never touches the status.
 // Any past day can be logged; future days cannot (R4, changed 22 Dec 2026).
-// After a tap the row flashes and its icon pops; the toast says what was saved.
+// After a tap the row lights up and its icon pops: that is the feedback. The
+// toast comes only when a logged status was changed or removed.
 
 import { useTranslation } from 'react-i18next';
 import { nextUnlogged } from '../lib/consistency';
@@ -27,7 +28,7 @@ function PrayerRow({ day, prayer, readOnly, isNext, compact }: {
   const openSheet = useAppStore((s) => s.openSheet);
   const toggleSunnah = useAppStore((s) => s.toggleSunnah);
   // The last tap, if it was on this row: its id restarts the animations.
-  const hit = useAppStore((s) => (s.toast && s.toast.day === day && s.toast.prayer === prayer ? s.toast : null));
+  const hit = useAppStore((s) => (s.tap && s.tap.day === day && s.tap.prayer === prayer ? s.tap : null));
   const name = t(`prayers.${prayer}`);
   const next = isNext && !readOnly && !entry.status;
 
