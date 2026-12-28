@@ -42,7 +42,7 @@ interface AppState {
   monthDay: DayKey | null; // the day picked in the calendar
   sheet: { day: DayKey; prayer: Prayer } | null; // the status picker
   tap: Toast | null; // the last thing saved: its row lights up for a moment
-  toast: Toast | null; // the same, only when it replaced or removed a status: the bar with Undo
+  toast: Toast | null; // the same, only when something logged was changed or removed: the bar with Undo
   showTestTools: boolean; // `npm run dev` only
   testFullLog: boolean; // this phone sends its full prayer log (test version: on once onboarding, with its note, is finished)
   sendsUsage: boolean; // an endpoint is set
@@ -162,8 +162,8 @@ export function createAppStore(deps: Deps = defaultDeps()) {
     }
     let toastSeq = 0;
     // Saves one prayer's new entry. The row always answers the tap. The bar with
-    // Undo shows only when a logged status was changed or removed, because only
-    // then is something lost (28 Dec 2026).
+    // Undo shows only when a logged status was changed or removed, or a Sunnah
+    // was removed, because only then is something lost (28 Dec 2026).
     function saveEntry(kind: Toast['kind'], day: DayKey, prayer: Prayer, entry: PrayerEntry): void {
       const { data } = get();
       const log = data.days[day] ?? emptyDay();
@@ -173,7 +173,8 @@ export function createAppStore(deps: Deps = defaultDeps()) {
       const old = get().toast;
       const same = old?.day === day && old.prayer === prayer;
       // Logging another prayer leaves an open Undo alone; touching the same one ends it.
-      set({ tap, toast: kind === 'status' && prev.status ? tap : same ? null : old });
+      const lost = kind === 'status' ? prev.status !== null : prev.sunnah;
+      set({ tap, toast: lost ? tap : same ? null : old });
     }
     function track(name: UsageEventName, props?: EventProps): void {
       void deps.usage.track(name, get().data, props);

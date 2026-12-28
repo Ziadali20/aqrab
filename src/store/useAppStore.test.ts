@@ -180,13 +180,31 @@ describe('feedback after a tap: the row always, the bar with Undo only when some
     expect(store.getState().tap).toBeNull();
   });
 
-  test('Sunnah, on or off, lights up and shows no bar', () => {
+  test('a new Sunnah lights up and shows no bar', () => {
     const { store } = setup();
-    for (const sunnah of [true, false]) {
-      store.getState().toggleSunnah(TODAY, 'asr');
-      expect(store.getState().tap).toMatchObject({ kind: 'sunnah', entry: { sunnah } });
-      expect(store.getState().toast).toBeNull();
-    }
+    store.getState().toggleSunnah(TODAY, 'asr');
+    expect(store.getState().tap).toMatchObject({ kind: 'sunnah', entry: { sunnah: true } });
+    expect(store.getState().toast).toBeNull();
+  });
+
+  test('removing a Sunnah shows the bar, and Undo brings it back without touching the status', () => {
+    const { store, kv, usage } = setup();
+    store.getState().setStatus(TODAY, 'asr', 'late');
+    store.getState().toggleSunnah(TODAY, 'asr');
+    store.getState().toggleSunnah(TODAY, 'asr');
+    expect(store.getState().toast).toMatchObject({ kind: 'sunnah', prayer: 'asr', entry: { sunnah: false }, prev: { sunnah: true } });
+    store.getState().undo();
+    expect(store.getState().toast).toBeNull();
+    expect(store.getState().data.days[TODAY]?.asr).toEqual({ status: 'late', sunnah: true });
+    expect(JSON.parse(kv.getItem(DATA_KEY)!).days[TODAY].asr.sunnah).toBe(true);
+    expect(usage.readQueue().at(-1)).toMatchObject({ name: 'undo_used', props: { kind: 'sunnah' } });
+  });
+
+  test('tapping a removed Sunnah again puts it back and closes the bar', () => {
+    const { store } = setup();
+    for (let i = 0; i < 3; i++) store.getState().toggleSunnah(TODAY, 'asr');
+    expect(store.getState().data.days[TODAY]?.asr.sunnah).toBe(true);
+    expect(store.getState().toast).toBeNull();
   });
 
   test('changing a status shows the bar, and Undo puts the old one back, saved', () => {
